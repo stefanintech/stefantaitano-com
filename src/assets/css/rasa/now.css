@@ -106,3 +106,10 @@
 .now-experiment {
   color: var(--muted);
 }
+
+/* Portrait notes stay a narrow column. image-centered is 26.25rem, which turns a 9:16 photo into a poster. */
+.rasa-prose :where(img.now-portrait, picture:has(.now-portrait)) {
+  width: min(100%, 18rem);
+  height: auto;
+  margin-inline: auto;
+}
