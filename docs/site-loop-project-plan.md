@@ -23,7 +23,7 @@ A Monday pass over the live site. Findings go in one log. Small safe fixes share
 | Question | Call (13 Nov 2026) |
 | --- | --- |
 | When | Every Monday morning, Central time. |
-| Who writes the repo | **bolt**, the engineering lead. The others draft, check, and report. |
+| Who writes the repo | The Hermes **site** bot, from 30 Nov 2026. bolt is backup until 30 Dec 2026. The others draft, check, and report. |
 | What bolt checks | The live site: broken links, layout bugs, accessibility (including missing or duplicate alt text), performance, and the check-in image rules. |
 | What inky checks | `/now`, posts, and check-ins: stale entries, typos, and loose threads. inky drafts any copy fix. |
 | Alt text | **Imogen** writes alt text for new or weak images. inky checks that it sounds like the rest of the site. |
@@ -32,7 +32,7 @@ A Monday pass over the live site. Findings go in one log. Small safe fixes share
 | Small fixes | Typos, broken links, alt text, and small CSS fixes go in **one PR per batch**. Each batch waits for Stefan's merge OK. The review follows [Efficient PR flow](#efficient-pr-flow). |
 | Digest | One short Monday note: found, waiting on Stefan, shipped. Send it only when something changed. |
 | A repeat | The second time the same issue shows up, propose a rule in `AGENTS.md` or `.cursor/rules/` so it stops coming back. |
-| Plain check-ins | bolt may auto-merge once checks pass. Stefan's standing decision, 6 Nov 2026. Approval and `publishAfter` still come first. |
+| Plain check-ins | The site bot may auto-merge (`gh pr merge --auto --squash`) once checks pass. Stefan's standing decision, 6 Nov 2026, carried over at the 30 Nov 2026 cutover. Approval and `publishAfter` still come first. |
 | Bento | PR #82 stays open. Parked by Stefan's choice, 13 Nov 2026. Leave it out of overdue checks. Do not close it. |
 
 ---
@@ -61,9 +61,9 @@ The loop reads and updates these. It does not add a second review system.
 
 ## Standing rules
 
-- bolt is the only one who commits, pushes, or opens a PR.
-- Copy fixes use Stefan's words, or a draft inky already wrote and Stefan has seen. bolt does not invent the sentence.
-- A check-in follows `.cursor/rules/checkins.mdc`. postcard owns the entry. It reaches GitHub only after Stefan has approved it and `publishAfter` has passed. bolt may then merge that PR once the checks pass, without asking again. That auto-merge is for a plain check-in only.
+- The site bot is the only one who commits, pushes, or opens a PR. bolt does so only on a job handed to it while it is backup (until 30 Dec 2026).
+- Copy fixes use Stefan's words, or a draft inky already wrote and Stefan has seen. The writer does not invent the sentence.
+- A check-in follows `.cursor/rules/checkins.mdc`. postcard owns the entry. It reaches GitHub only after Stefan has approved it and `publishAfter` has passed. the site bot may then merge that PR once the checks pass, without asking again. That auto-merge is for a plain check-in only.
 - Every other PR waits for Stefan's OK on that specific PR. When the separate review runs, he is asked once it is CLEAN or its findings are fixed. The pass is in `.cursor/skills/review/SKILL.md`. See [Efficient PR flow](#efficient-pr-flow).
 - Do not change Netlify settings, DNS, or billing.
 - Do not print `CHECKIN_MAP_EXCLUDE` or `CHECKIN_REBUILD_HOOK_URL`.
