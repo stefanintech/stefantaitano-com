@@ -13,7 +13,8 @@ import {
   isExcluded,
   loadExclusions,
   normalizeName,
-  parseExclusions
+  parseExclusions,
+  selectFrame
 } from '../src/_config/utils/checkin-map.js';
 import {inExtent, projector} from '../src/_config/utils/map-projection.js';
 
@@ -381,19 +382,48 @@ describe('clay map', () => {
       checkins: []
     }));
     const map = buildCheckinMap(cities, {centroids: liveCentroids, outline: liveOutline});
-    assert.equal(map.spots.length, inside.length);
     assert.equal(map.width, 960);
     assert.equal(map.height, 609);
-    for (const [key, centroid] of inside) {
-      const [x, y] = project(centroid.lon, centroid.lat);
-      const spot = map.spots.find(entry => entry.label.startsWith(key.split('|')[0]));
-      assert.equal(spot.x, x);
-      assert.equal(spot.y, y);
-      assert.ok(x > 0 && x < main.width && y > 0 && y < main.height);
-      assert.equal(spot.frame, 'us');
-      assert.ok(!('lat' in spot) && !('lon' in spot));
-      assert.ok(!JSON.stringify(spot).includes(centroid.lat.toFixed(1)));
-      assert.ok(!JSON.stringify(spot).includes(centroid.lon.toFixed(1)));
+    const indexed = [...indexCentroids(liveCentroids).values()];
+    const counts = new Map(cities.map(city => [city.key, city.count]));
+    const radians = Math.PI / 180;
+    // The haversine term orders candidates by great-circle distance.
+    const distance = (a, b) =>
+      Math.sin(((a.lat - b.lat) * radians) / 2) ** 2 +
+      Math.cos(a.lat * radians) * Math.cos(b.lat * radians) * Math.sin(((a.lon - b.lon) * radians) / 2) ** 2;
+    for (const frame of [main, ak, hi]) {
+      const spots = frame === main ? map.spots : map.insets.find(inset => inset.id === frame.id).spots;
+      const members = indexed.filter(
+        centroid => selectFrame([main, ak, hi], centroid) === frame && inExtent(frame.extent, centroid.lon, centroid.lat)
+      );
+      const metros = members.filter(centroid => centroid.tier === 'metro');
+      const merged = members.filter(centroid => centroid.tier === 'town' && counts.get(centroid.key) === 1 && metros.length > 0);
+      assert.equal(spots.length, members.length - merged.length);
+      const projectFrame = projector(frame.projection);
+      for (const centroid of members) {
+        const spot = spots.find(entry => entry.place === `${centroid.city}, ${centroid.region}`);
+        if (merged.includes(centroid)) {
+          assert.equal(spot, undefined);
+          const nearest = metros.reduce((best, metro) => (distance(centroid, metro) < distance(centroid, best) ? metro : best));
+          const metroSpot = spots.find(entry => entry.place === `${nearest.city}, ${nearest.region}`);
+          assert.ok(metroSpot?.label.includes(centroid.city));
+          assert.deepEqual([metroSpot.x, metroSpot.y], projectFrame(nearest.lon, nearest.lat));
+        } else {
+          const [x, y] = projectFrame(centroid.lon, centroid.lat);
+          assert.ok(spot, `missing spot for ${centroid.key}`);
+          assert.deepEqual([spot.x, spot.y], [x, y]);
+          assert.ok(x > 0 && x < frame.width && y > 0 && y < frame.height);
+          assert.equal(spot.frame, frame.id);
+        }
+      }
+      for (const spot of spots) {
+        assert.ok(!('lat' in spot) && !('lon' in spot));
+        const rendered = JSON.stringify(spot);
+        for (const {lat, lon} of members) {
+          assert.ok(!rendered.includes(lat.toFixed(1)));
+          assert.ok(!rendered.includes(lon.toFixed(1)));
+        }
+      }
     }
     assert.deepEqual(project(liveCentroids['Minneapolis|MN|US'].lon, liveCentroids['Minneapolis|MN|US'].lat), [533, 161]);
     assert.deepEqual(project(liveCentroids['San Francisco|CA|US'].lon, liveCentroids['San Francisco|CA|US'].lat), [33, 260]);
@@ -430,13 +460,7 @@ describe('clay map', () => {
     assert.ok(!map.spots.some(spot => /Anchorage|Girdwood|Juneau/.test(`${spot.label} ${spot.name}`)));
     assert.equal(map.insets.find(frame => frame.id === 'hi').spots.length, 0);
     for (const spot of akFrame.spots) {
-      assert.ok(!('lat' in spot) && !('lon' in spot));
       assert.ok(spot.target >= 22);
-      const rendered = JSON.stringify(spot);
-      for (const centroid of [liveCentroids['Anchorage|AK|US'], liveCentroids['Girdwood|AK|US'], liveCentroids['Juneau|AK|US']]) {
-        assert.ok(!rendered.includes(centroid.lat.toFixed(1)));
-        assert.ok(!rendered.includes(centroid.lon.toFixed(1)));
-      }
     }
 
     const separate = buildCheckinMap(
