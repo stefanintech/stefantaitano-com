@@ -593,9 +593,9 @@ describe('2027 home', () => {
     assert.doesNotMatch(home, /blurbs below/);
     assert.doesNotMatch(home, /placeholder copy, inky to write/);
     assert.doesNotMatch(home, /next-hello__move/);
-    assert.match(home, /Hello friend, I(?:'|&#39;)m Stefan <span aria-hidden="true">👋🏽<\/span>\. I write software, play too much Deadlock, and I(?:'|&#39;)ll probably lose to you at chess\. Do you like any of that\? Let(?:'|&#39;)s be friends!/);
+    assert.match(home, /<p class="rasa-intro">Hey, I’m Stefan\. This is where I write about the stuff I build, the places I go, and the games I probably should’ve resigned\.<\/p>/);
     assert.match(home, /I write Field Notes, a short email on the first Monday of every month about what I(?:'|&#39;)m building, playing, and learning\./);
-    const helloAt = home.indexOf('Hello friend');
+    const helloAt = home.indexOf('<p class="rasa-intro">');
     const notesAt = home.indexOf('I write Field Notes');
     const cardAt = home.indexOf('class="next-lichess"');
     const rows = [...home.matchAll(/<section class="home-row">\s*<h2>([^<]+)<\/h2>[\s\S]*?<\/section>/g)];
@@ -750,7 +750,7 @@ describe('2027 home', () => {
     for (const prop of ['width', 'height', 'min-width', 'min-height']) {
       assert.match(knightRule[2], new RegExp(`(?:^|;)${prop}:44px(?:;|$)`), `knight ${prop} is under 44px`);
     }
-    const helloAt = home.indexOf('Hello friend');
+    const helloAt = home.indexOf('<p class="rasa-intro">');
     const firstKnight = home.indexOf('data-puzzle-open');
     const cardAt = home.indexOf('class="next-lichess"');
     assert.ok(helloAt > -1 && helloAt < firstKnight && firstKnight < cardAt, 'knight is not beside the hello');
