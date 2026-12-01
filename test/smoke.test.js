@@ -597,13 +597,23 @@ describe('2027 home', () => {
     assert.match(home, /I write Field Notes, a short email on the first Monday of every month about what I(?:'|&#39;)m building, playing, and learning\./);
     const helloAt = home.indexOf('Hello friend');
     const notesAt = home.indexOf('I write Field Notes');
-    const streamAt = home.indexOf('class="rasa-stream"');
-    const restAt = home.indexOf('Everything else:');
     const cardAt = home.indexOf('class="next-lichess"');
+    const rows = [...home.matchAll(/<section class="home-row">\s*<h2>([^<]+)<\/h2>[\s\S]*?<\/section>/g)];
+    assert.deepEqual(rows.map(row => row[1]), ['Posts', 'Check-ins', 'Now']);
     assert.ok(
-      helloAt > -1 && helloAt < notesAt && notesAt < streamAt && streamAt < restAt && restAt < cardAt,
+      helloAt > -1 && helloAt < notesAt && notesAt < rows[0].index && rows[2].index < cardAt,
       'latest work is not between Field Notes and the Lichess card'
     );
+    const checkinLine = home.match(/<p class="home-last-checkin">Last checked in: <a href="(\/checkins\/#checkin-[a-f0-9]+)">[^<]+<\/a><\/p>/);
+    assert.ok(checkinLine && helloAt < checkinLine.index && checkinLine.index < notesAt);
+    assert.ok(rows[1][0].includes(`href="${checkinLine[1]}"`));
+    const dates = rows.map(([row]) => {
+      const times = [...row.matchAll(/<time datetime="([^"]+)">/g)];
+      assert.equal(times.length, 1);
+      return times[0][1];
+    });
+    assert.match(dates[0], /^\d{4}-\d{2}-\d{2}T.*Z$/);
+    for (const date of dates.slice(1)) assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
     const fieldNotes = [...home.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)]
       .map(match => match[0])
       .filter(tag => tag.includes('https://buttondown.com/stefantaitano'));
@@ -621,8 +631,11 @@ describe('2027 home', () => {
     assert.doesNotMatch(home, /Here(?:'|&#39;)s the latest/);
     assert.doesNotMatch(home, /Sample data|id="crew-board"|data-crew-card|Nov 22, 2026, 4:40 PM CT/);
     assert.doesNotMatch(readFileSync(path.join(ROOT, 'src/_layouts/next-2027.njk'), 'utf8'), /next-2027-board/);
-    assert.match(home, /Everything else: <a href="\/articles\/">Posts<\/a>, <a href="\/checkins\/">Check-ins<\/a>, and <a href="\/now\/">Now<\/a>\./);
-    assert.equal([...home.matchAll(/class="rasa-card rasa-card--/g)].length, 5);
+    const homeHeader = home.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0];
+    assert.deepEqual(
+      [...homeHeader.matchAll(/href="([^"]+)">(Posts|Check-ins|Now)<\/a>/g)].map(link => link[1]),
+      ['/articles/', '/checkins/', '/now/']
+    );
 
     assert.doesNotMatch(now, /placeholder copy, inky to write/);
     assert.doesNotMatch(now, /The move|Placeholder\./);

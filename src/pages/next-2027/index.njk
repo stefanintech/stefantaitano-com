@@ -6,29 +6,88 @@ redirectFrom:
   - /next-2027/
 ---
 
-<h1 class="visually-hidden">{{ meta.siteName }}</h1>
+{%- set post = false %}
+{%- for item in collections.allPosts %}
+  {%- if not post and not item.data.draft and item.url %}
+    {%- set post = item %}
+  {%- endif %}
+{%- endfor %}
+
+{%- set checkin = false %}
+{%- for item in collections.checkins %}
+  {%- if not checkin and not item.data.draft %}
+    {%- set checkin = item %}
+  {%- endif %}
+{%- endfor %}
+{%- if checkin %}
+  {%- set checkinUrl = "/checkins/#" + (checkin | checkinAnchor) %}
+{%- endif %}
+
+{%- set nowEntry = false %}
+{%- for item in collections.nowEntries %}
+  {%- if not nowEntry and not item.data.draft %}
+    {%- set nowEntry = item %}
+  {%- endif %}
+{%- endfor %}
+
 <div class="next-hello">
   <p class="rasa-intro">Hello friend, I'm Stefan <span aria-hidden="true">👋🏽</span>. I write software, play too much Deadlock, and I'll probably lose to you at chess. Do you like any of that? Let's be friends!</p>
   {% include "next-2027/knight-button.njk" %}
 </div>
+{%- if checkin %}
+<p class="home-last-checkin">Last checked in: <a href="{{ checkinUrl }}">{{ checkin.data.city }}</a></p>
+{%- endif %}
 <p class="next-notes">I write Field Notes, a short email on the first Monday of every month about what I'm building, playing, and learning. <a href="https://buttondown.com/stefantaitano" rel="noopener">Get the next Field Notes</a></p>
 
 <div class="next-latest">
-  <ol class="rasa-stream" role="list">
-    {%- for entry in collections.homeStream.items %}
-      {%- if loop.index <= 5 %}
-        <li>
-          {%- if entry.type == 'post' %}{% set post = entry.item %}{% include "rasa/card-post.njk" %}
-          {%- elif entry.type == 'checkin' %}{% set checkin = entry.item %}{% include "rasa/card-checkin.njk" %}
-          {%- else %}{% set nowEntry = entry.item %}{% include "rasa/card-now.njk" %}{% endif %}
-        </li>
+  {%- if post %}
+  <section class="home-row">
+    <h2>Posts</h2>
+    <div class="home-row__entry">
+      <div class="home-row__line">
+        <a href="{{ post.url }}">{{ post.data.title }}</a>
+        <time datetime="{{ post.date | toIsoString }}">{{ post.date | formatDate('MMMM D, YYYY') }}</time>
+      </div>
+    </div>
+  </section>
+  {%- endif %}
+
+  {%- if checkin %}
+  <section class="home-row">
+    <h2>Check-ins</h2>
+    <div class="home-row__entry">
+      <div class="home-row__line">
+        <a href="{{ checkinUrl }}">{% if checkin.data.precision == 'place' %}{{ checkin.data.place }} · {% endif %}{{ checkin.data.city }}</a>
+        <time datetime="{{ checkin.date | formatDateUtc('YYYY-MM-DD') }}">{{ checkin.date | formatDateUtc('MMMM D, YYYY') }}</time>
+      </div>
+      {%- set note = checkin.templateContent | trim %}
+      {%- if note %}<div class="home-row__note">{{ note | safe }}</div>{% endif %}
+      {%- set figureSizes = "8rem" %}
+      {% include "partials/checkin-figure.njk" %}
+    </div>
+  </section>
+  {%- endif %}
+
+  {%- if nowEntry %}
+  <section class="home-row">
+    <h2>Now</h2>
+    <div class="home-row__entry">
+      <div class="home-row__line">
+        <a href="/now/archive/#{{ nowEntry | nowAnchor }}"><time datetime="{{ nowEntry.date | formatDateUtc('YYYY-MM-DD') }}">{{ nowEntry.date | formatDateUtc('MMMM D, YYYY') }}</time></a>
+      </div>
+      {%- set lead = nowEntry.templateContent | firstBlock %}
+      {%- if lead.html.startsWith('<p>') %}
+      <div class="home-row__note">{{ lead.html | safe }}</div>
       {%- endif %}
-    {%- endfor %}
-  </ol>
-  <p class="next-rest">Everything else: <a href="/articles/">Posts</a>, <a href="/checkins/">Check-ins</a>, and <a href="/now/">Now</a>.</p>
+    </div>
+  </section>
+  {%- endif %}
+
   {% include "next-2027/lichess-card.njk" %}
 </div>
 
 {% include "next-2027/puzzle-dialog.njk" %}
 
 <script src="/assets/scripts/components/next-2027-puzzle.js" defer></script>
+
+{% css "rasa" %}{% include "css/rasa-home.css" %}{% endcss %}

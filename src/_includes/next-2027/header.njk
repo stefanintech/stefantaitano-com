@@ -1,6 +1,10 @@
 <header class="rasa-header">
   <a href="#main" class="skip-link">{{ meta.skipContent }}</a>
-  <a href="/" class="rasa-header__name"{% if page.url == "/" %} aria-current="page"{% endif %}>{{ meta.siteName }}</a>
+  {%- if page.url == "/" %}
+  <h1 class="rasa-header__name">{{ meta.siteName }}</h1>
+  {%- else %}
+  <a href="/" class="rasa-header__name">{{ meta.siteName }}</a>
+  {%- endif %}
   <nav aria-label="{{ meta.navigation.ariaTop }}">
     <ul role="list">
       <li><a href="/articles/">Posts</a></li>
