@@ -10,6 +10,8 @@ layout: page
 
 I respect the EU General Data Protection Regulation (GDPR) and this policy document explains how I collect and handle any information you provide to me.
 
+This site does not use third-party advertising scripts in the pages I publish.
+
 I do not use contact forms or comment systems on this site that would store your message on my servers.
 
 This site is hosted on Netlify. Netlify processes technical information, such as request logs, to serve the site. I use Netlify Web Analytics to see which pages get visited and which URLs return a 404. It uses server logs, not a browser script. I do not use that data to profile visitors or to sell personal information.
