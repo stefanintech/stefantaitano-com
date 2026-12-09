@@ -5,8 +5,8 @@ date: 2023-10-17
 related:
   - title: It is 2026 and I’m learning Ruby on Rails
     url: /articles/it-is-2026-and-im-learning-ruby-on-rails/
-  - title: I’m De-Googling My Family’s Digital Life
-    url: /articles/im-de-googling-my-familys-digital-life/
+  - title: How I Started Moving Off Google
+    url: /articles/how-i-started-moving-off-google/
 ---
 
 I never cared about chess. I saw it as a hobby for grandpas in parks or gifted kids in school. Now I spend my nights studying pawn moves and knight strategies between changing diapers for my two children.

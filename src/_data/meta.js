@@ -86,13 +86,13 @@ export const tests = {
       '/colophon/',
       '/accessibility/',
       '/privacy/',
-      '/articles/im-de-googling-my-familys-digital-life/',
+      '/articles/how-i-started-moving-off-google/',
       '/articles/military-transition-into-the-servicenow-training-program/'
     ],
     // These paths also run pa11y's built-in axe runner next to htmlcs, for checks htmlcs skips (heading-order).
     // Other pages stay htmlcs-only for now: axe flags existing contrast issues there (see the perf/a11y plan).
     axePaths: [
-      '/articles/im-de-googling-my-familys-digital-life/',
+      '/articles/how-i-started-moving-off-google/',
       '/articles/military-transition-into-the-servicenow-training-program/'
     ],
     globalIgnore: []

@@ -5,8 +5,8 @@ date: 2026-07-23T21:30:00-05:00
 draft: false
 permalink: /articles/i-built-a-sticker-machine-for-my-kids/index.html
 related:
-  - title: I’m De-Googling My Family’s Digital Life
-    url: /articles/im-de-googling-my-familys-digital-life/
+  - title: How I Started Moving Off Google
+    url: /articles/how-i-started-moving-off-google/
   - title: It is 2026 and I’m learning Ruby on Rails
     url: /articles/it-is-2026-and-im-learning-ruby-on-rails/
 ---
