@@ -1,16 +1,15 @@
-- title: Family Sticker Machine
+- title: Sticker Machine
   description: Say or type a sticker idea, get a black-and-white coloring-page image, and print it as a 4x6 label on a Phomemo thermal printer.
   status: Local app
   date: '2026'
-  challenge: Give my kids a way to turn a spoken idea into a printable coloring sticker without building a whole platform around it.
+  challenge: Turn a typed or spoken idea into a black-and-white sticker you can color in.
   result: A small Flask app with hold-to-talk from a phone, Gemini image generation, and direct CUPS printing to a Phomemo PM-241BT.
   tech:
     - Python
     - Flask
     - Gemini
     - CUPS
-  article: /articles/i-built-a-sticker-machine-for-my-kids/
-  repo: https://github.com/stefanintech/family-sticker-app
+  article: /articles/how-i-built-a-sticker-machine/
 
 - title: stefantaitano.com
   description: The site you're on now. I built it with Eleventy so my writing, projects, and /now updates could live somewhere I control.
