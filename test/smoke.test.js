@@ -645,7 +645,7 @@ describe('2027 home', () => {
     assert.match(now, /Writing software for a living\./);
     assert.match(now, /I(?:'|&#39;)m 23% through the Ruby course in The Odin Project(?:'|&#39;)s Full Stack Ruby on Rails path\./);
     assert.match(now, /I(?:'|&#39;)m in week 4 of Obi Vincent(?:'|&#39;)s CrossLiftr\./);
-    assert.match(now, /I(?:'|&#39;)m tinkering with bots and automations in Hermes\. The latest experiment is making short videos of what changed on this site\./);
+    assert.match(now, /I(?:'|&#39;)m tinkering with bots and automations in Hermes\. The site bot can now record a quick video of what changed\./);
     assert.match(now, /Deadlock on PC and Slay the Spire on Nintendo Switch 2\./);
     assert.match(now, /href="\/now\/archive\/"/);
     assert.match(now, /<title>\s*Now\s*<\/title>/);
