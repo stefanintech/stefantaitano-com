@@ -639,14 +639,14 @@ describe('2027 home', () => {
 
     assert.doesNotMatch(now, /placeholder copy, inky to write/);
     assert.doesNotMatch(now, /The move|Placeholder\./);
-    for (const heading of ['Work', 'Learning', 'Running', 'Building', 'Playing']) {
+    for (const heading of ['Work', 'Learning', 'Lifting', 'Building', 'Playing']) {
       assert.match(now, new RegExp(`<h2\\b[^>]*>${heading}</h2>`));
     }
     assert.match(now, /Writing software for a living\./);
-    assert.match(now, /Working through the Linux course on Boot\.dev\./);
-    assert.match(now, /I ran my first 10K on Oct 31 in 58:30\./);
-    assert.match(now, /This site, and the crew of bots that helps me run it\./);
-    assert.match(now, /Deadlock\. I(?:'|&#39;)m also playing WoW Forever and Football Manager 2027, and rewatching Ted Lasso\./);
+    assert.match(now, /I(?:'|&#39;)m 23% through the Ruby course in The Odin Project(?:'|&#39;)s Full Stack Ruby on Rails path\./);
+    assert.match(now, /I(?:'|&#39;)m in week 4 of Obi Vincent(?:'|&#39;)s CrossLiftr\./);
+    assert.match(now, /I(?:'|&#39;)m tinkering with bots and automations in Hermes\. The site bot can now record a quick video of what changed\./);
+    assert.match(now, /Deadlock on PC and Slay the Spire on Nintendo Switch 2\./);
     assert.match(now, /href="\/now\/archive\/"/);
     assert.match(now, /<title>\s*Now\s*<\/title>/);
     assert.match(now, /<meta name="description" content="What Stefan Taitano is focused on right now\."/);
