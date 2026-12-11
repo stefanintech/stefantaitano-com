@@ -3,7 +3,7 @@ export const url = process.env.URL || 'https://stefantaitano.com';
 export const domain = new URL(url).hostname;
 export const siteName = 'Stefan Taitano';
 export const siteDescription =
-  'Army veteran and ServiceNow developer writing about code, work, and life outside both.';
+  "Stefan Taitano's site: chess, audiobooks, clay scenes of the places he's been, and posts now and then.";
 export const siteType = 'Person'; // schema
 export const locale = 'en_EN';
 export const lang = 'en';
@@ -31,7 +31,7 @@ export const opengraph_default_alt =
 export const blog = {
   // RSS feed
   name: 'Stefan Taitano – Articles',
-  description: 'Articles about ServiceNow, code, chess, and life outside the browser.',
+  description: "Posts about chess, code, things I've built, and life outside the browser.",
   // feed links are looped over in the head. You may add more to the array.
   feedLinks: [
     {

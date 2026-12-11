@@ -28,7 +28,7 @@ export default {
 
   // <meta name="description"> and og/twitter description for /.
   homeDescription:
-    "I'm Stefan, a veteran and software developer. Posts, places I've been, and what I'm up to now.",
+    "I'm Stefan. Chess, audiobooks, little clay scenes of places I've been, and what I'm up to now.",
 
   // Optional line under the /checkins/ heading.
   checkinsIntro:

@@ -568,7 +568,7 @@ describe('2027 home', () => {
     const home = readFileSync(fileForRoute('/'), 'utf8');
     const now = readFileSync(fileForRoute('/now/'), 'utf8');
     const archive = readFileSync(fileForRoute('/now/archive/'), 'utf8');
-    const homeDescription = "I'm Stefan, a veteran and software developer. Posts, places I've been, and what I'm up to now.";
+    const homeDescription = "I'm Stefan. Chess, audiobooks, little clay scenes of places I've been, and what I'm up to now.";
 
     for (const html of [home, now, archive]) {
       assert.equal(h1s(html).length, 1, 'page does not have exactly one h1');
