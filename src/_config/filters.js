@@ -6,6 +6,7 @@ import {splitlines} from './filters/splitlines.js';
 import {striptags} from './filters/striptags.js';
 import {slugifyString} from './filters/slugify.js';
 import {firstBlock, nbsp} from './filters/feed-text.js';
+import {fillDoors, teaser} from './filters/home.js';
 
 export default {
   toISOString,
@@ -18,5 +19,7 @@ export default {
   sortAlphabetically,
   slugifyString,
   firstBlock,
-  nbsp
+  nbsp,
+  fillDoors,
+  teaser
 };

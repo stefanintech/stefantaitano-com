@@ -574,7 +574,6 @@ describe('2027 home', () => {
       assert.equal(h1s(html).length, 1, 'page does not have exactly one h1');
       assert.match(html, /name="robots" content="index,follow"/);
       assert.doesNotMatch(html, /noindex|Preview mockup/);
-      assert.match(html, /<summary>More<\/summary>/);
       assert.match(html, /href="\/resume\/"/);
       assert.match(html, /href="\/feed\.xml"/);
       assert.match(html, /href="\/feed\.json"/);
@@ -590,37 +589,82 @@ describe('2027 home', () => {
     assert.match(home, /<meta property="og:url" content="https:\/\/stefantaitano.com\/"/);
     assert.match(home, /<meta property="og:title" content="Stefan Taitano"/);
     assert.match(home, new RegExp(`<meta property="og:description" content="${homeDescription}"`));
+    for (const html of [now, archive]) assert.match(html, /<summary>More<\/summary>/);
+    assert.doesNotMatch(home, /<summary>More<\/summary>/);
     assert.doesNotMatch(home, /blurbs below/);
     assert.doesNotMatch(home, /placeholder copy, inky to write/);
     assert.doesNotMatch(home, /next-hello__move/);
-    assert.match(home, /<p class="rasa-intro">Hey, I’m Stefan\. This is where I write about the stuff I build, the places I go, and the games I probably should’ve resigned\.<\/p>/);
-    assert.match(home, /I write Field Notes, a short email on the first Monday of every month about what I(?:'|&#39;)m building, playing, and learning\./);
-    const helloAt = home.indexOf('<p class="rasa-intro">');
-    const notesAt = home.indexOf('I write Field Notes');
-    const cardAt = home.indexOf('class="next-lichess"');
-    const rows = [...home.matchAll(/<section class="home-row">\s*<h2>([^<]+)<\/h2>[\s\S]*?<\/section>/g)];
-    assert.deepEqual(rows.map(row => row[1]), ['Posts', 'Check-ins', 'Now']);
-    assert.ok(
-      helloAt > -1 && helloAt < notesAt && notesAt < rows[0].index && rows[2].index < cardAt,
-      'latest work is not between Field Notes and the Lichess card'
+    assert.doesNotMatch(home, /Hiring\?|class="rasa-intro"|class="home-row"|class="home-last-checkin"/);
+
+    // The paragraph is the page: the approved sentences, with these links in this order.
+    const para = home.match(/<p class="home-para">([\s\S]*?)<\/p>/);
+    assert.ok(para, 'home has no paragraph');
+    assert.equal(
+      para[1].replace(/<[^>]+>/g, ''),
+      "Hello friend, I'm Stefan. I started chess in my late twenties, most of my books go through my ears, and I turn the places I visit into little clay scenes. I built my kids a sticker machine, I write things down now and then, and I send a letter on the first Monday of every month. Here's what I'm up to now."
     );
-    const checkinLine = home.match(/<p class="home-last-checkin">Last checked in: <a href="(\/checkins\/#checkin-[a-f0-9]+)">[^<]+<\/a><\/p>/);
-    assert.ok(checkinLine && helloAt < checkinLine.index && checkinLine.index < notesAt);
-    assert.ok(rows[1][0].includes(`href="${checkinLine[1]}"`));
-    const dates = rows.map(([row]) => {
-      const times = [...row.matchAll(/<time datetime="([^"]+)">/g)];
-      assert.equal(times.length, 1);
-      return times[0][1];
-    });
-    assert.match(dates[0], /^\d{4}-\d{2}-\d{2}T.*Z$/);
-    for (const date of dates.slice(1)) assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.deepEqual(
+      [...para[1].matchAll(/<a href="([^"]+)" data-door="([a-z]+)"( rel="noopener")?>([^<]+)<\/a>/g)].map(link => link.slice(1)),
+      [
+        ['/chess/', 'chess', undefined, 'chess in my late twenties'],
+        ['/bookshelf/', 'books', undefined, 'my books'],
+        ['/checkins/', 'places', undefined, 'clay scenes'],
+        ['/articles/how-i-built-a-sticker-machine/', 'sticker', undefined, 'a sticker machine'],
+        ['/articles/', 'writing', undefined, 'write things down'],
+        ['https://buttondown.com/stefantaitano', 'letter', ' rel="noopener"', 'a letter'],
+        ['/now/', 'now', undefined, 'up to now']
+      ]
+    );
+    assert.equal([...para[1].matchAll(/<a\b/g)].length, 7, 'paragraph has a link the test does not know');
+
+    // Peeks are decorative, and every door that has one is a door in the paragraph.
+    const peeks = home.match(/<div\b(?=[^>]*\saria-hidden="true")[^>]*\sclass="home-peeks"/);
+    assert.ok(peeks, 'peeks are not hidden from assistive tech');
+    const doorKeys = [...para[1].matchAll(/data-door="([a-z]+)"/g)].map(match => match[1]);
+    const peekKeys = [...home.matchAll(/<div data-peek="([a-z]+)" class="home-peek">/g)].map(match => match[1]);
+    assert.deepEqual(peekKeys, doorKeys);
+
+    // Under it, one closed disclosure with the rest of the site, then the Lichess card.
+    const more = home.match(/<details class="home-more">[\s\S]*?<\/details>/);
+    assert.ok(more, 'home has no "Poke around" disclosure');
+    assert.doesNotMatch(more[0], /<details[^>]*\sopen/);
+    assert.match(more[0], /<summary>[\s\S]*?<span class="home-more__closed">Poke around<\/span>\s*<span class="home-more__open">Close<\/span>\s*<\/summary>/);
+    assert.deepEqual(
+      [...more[0].matchAll(/<li><a href="([^"]+)"(?: rel="noopener")?><b>([^<]+)<\/b><span>[^<]+<\/span><\/a><\/li>/g)].map(row => [
+        row[2],
+        row[1]
+      ]),
+      [
+        ['Now', '/now/'],
+        ['Places', '/checkins/'],
+        ['Writing', '/articles/'],
+        ['Chess', '/chess/'],
+        ['Bookshelf', '/bookshelf/'],
+        ['Field Notes', 'https://buttondown.com/stefantaitano'],
+        ['Talks', '/talks/'],
+        ['Projects', '/projects/']
+      ]
+    );
+    assert.match(more[0], /<b>Places<\/b><span>\d+ clay scenes\. Latest: [^<]+<\/span>/);
+    assert.ok(more[0].includes('class="next-lichess"'), 'Lichess card is not inside the disclosure');
+    assert.ok(para.index < more.index, 'the disclosure is not under the paragraph');
+
     const fieldNotes = [...home.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)]
       .map(match => match[0])
       .filter(tag => tag.includes('https://buttondown.com/stefantaitano'));
     assert.equal(fieldNotes.length, 2);
     assert.ok(fieldNotes.every(tag => tag.includes('rel="noopener"')));
-    assert.ok(fieldNotes.some(tag => />Get the next Field Notes<\/a>/.test(tag)));
-    assert.ok(fieldNotes.some(tag => />Get Field Notes<\/a>/.test(tag)));
+
+    // Atkinson Hyperlegible Soft, self-hosted, on the home page only.
+    assert.match(home, /font-family:Atkinson Hyperlegible Soft/);
+    assert.doesNotMatch(home, /Inter-(Regular|Medium)\.woff2|fonts\.googleapis|fonts\.gstatic/);
+    for (const weight of ['Regular', 'Bold']) {
+      const font = `/assets/fonts/atkinson-hyperlegible-soft/AtkinsonHyperlegibleSoft-${weight}.woff2`;
+      assert.ok(home.includes(font), `home does not load ${font}`);
+      assert.ok(isFile(path.join(DIST, font)), `${font} is not in the build`);
+    }
+    assert.ok(isFile(path.join(DIST, 'assets/fonts/atkinson-hyperlegible-soft/OFL.txt')), 'font license is not shipped');
+    assert.doesNotMatch(now, /Atkinson Hyperlegible Soft/);
     for (const html of [now, archive]) {
       const footerLink = [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)]
         .map(match => match[0])
@@ -632,8 +676,10 @@ describe('2027 home', () => {
     assert.doesNotMatch(home, /Sample data|id="crew-board"|data-crew-card|Nov 22, 2026, 4:40 PM CT/);
     assert.doesNotMatch(readFileSync(path.join(ROOT, 'src/_layouts/next-2027.njk'), 'utf8'), /next-2027-board/);
     const homeHeader = home.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0];
+    assert.doesNotMatch(homeHeader, /<nav\b/);
+    const nowHeader = now.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0];
     assert.deepEqual(
-      [...homeHeader.matchAll(/href="([^"]+)">(Posts|Check-ins|Now)<\/a>/g)].map(link => link[1]),
+      [...nowHeader.matchAll(/href="([^"]+)"[^>]*>(Posts|Check-ins|Now)<\/a>/g)].map(link => link[1]),
       ['/articles/', '/checkins/', '/now/']
     );
 
@@ -750,10 +796,10 @@ describe('2027 home', () => {
     for (const prop of ['width', 'height', 'min-width', 'min-height']) {
       assert.match(knightRule[2], new RegExp(`(?:^|;)${prop}:44px(?:;|$)`), `knight ${prop} is under 44px`);
     }
-    const helloAt = home.indexOf('<p class="rasa-intro">');
+    const helloAt = home.indexOf('<p class="home-para">');
     const firstKnight = home.indexOf('data-puzzle-open');
     const cardAt = home.indexOf('class="next-lichess"');
-    assert.ok(helloAt > -1 && helloAt < firstKnight && firstKnight < cardAt, 'knight is not beside the hello');
+    assert.ok(helloAt > -1 && helloAt < firstKnight && firstKnight < cardAt, 'knight is not between the paragraph and the Lichess card');
 
     assert.match(home, /src="\/assets\/scripts\/components\/next-2027-puzzle\.js"/);
     const nowBody = now.slice(now.indexOf('<body'));

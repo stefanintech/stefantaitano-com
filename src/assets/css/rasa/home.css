@@ -1,107 +1,307 @@
-/* Inter 4.1 from rsms/inter, licensed under the SIL OFL. This bundle is homepage-only. */
+/* Atkinson Hyperlegible Soft from namesakefyi/atkinson-hyperlegible-soft, licensed under the SIL OFL.
+   This bundle is homepage-only. */
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Atkinson Hyperlegible Soft';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('/assets/fonts/inter/Inter-Regular.woff2') format('woff2');
+  src: url('/assets/fonts/atkinson-hyperlegible-soft/AtkinsonHyperlegibleSoft-Regular.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Atkinson Hyperlegible Soft';
   font-style: normal;
-  font-weight: 500;
+  font-weight: 700;
   font-display: swap;
-  src: url('/assets/fonts/inter/Inter-Medium.woff2') format('woff2');
+  src: url('/assets/fonts/atkinson-hyperlegible-soft/AtkinsonHyperlegibleSoft-Bold.woff2') format('woff2');
 }
 
 body.rasa {
-  font-family: 'Inter', var(--font-body);
+  /* Underline and highlight for the links in the paragraph. */
+  --door-line: #b08442;
+  --door-hi: #f3dfb9;
+
+  font-family: 'Atkinson Hyperlegible Soft', var(--font-body);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) body.rasa {
+    --door-line: #8a6a2c;
+    --door-hi: #4a3a14;
+  }
+}
+
+:root[data-theme='dark'] body.rasa {
+  --door-line: #8a6a2c;
+  --door-hi: #4a3a14;
+}
+
+header.rasa-header {
+  border-block-end: 0;
+}
+
+.rasa-footer a {
+  color: inherit;
 }
 
 h1.rasa-header__name {
   margin: 0;
-  font-family: inherit;
-  font-weight: 500;
-  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  font-size: 2rem;
   line-height: 1.2;
 }
 
-.home-last-checkin {
-  margin-block: 0.5rem 0;
-  color: var(--muted);
-  font-size: 0.875rem;
+.home-hello {
+  position: relative;
+  margin-block-start: 1.5rem;
+}
+
+.home-para {
+  margin: 0;
+  font-size: clamp(1.375rem, 1.15rem + 1.3vw, 1.75rem);
+  line-height: 1.5;
+  letter-spacing: -0.012em;
 
   & a {
     color: inherit;
+    text-decoration-color: var(--door-line);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+    border-radius: 4px;
+  }
+
+  & a:hover,
+  & a:focus-visible {
+    background: var(--door-hi);
+    text-decoration-color: var(--accent);
   }
 }
 
-.home-row {
+/* One peek at a time, in the gutter to the right of the paragraph. Only where
+   there is a gutter and a pointer that can hover. display: none keeps the
+   check-in image from loading until its link is pointed at. */
+.home-peek {
+  display: none;
+}
+
+@media (min-width: 68rem) and (hover: hover) {
+  .home-peek {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: calc(100% + 2rem);
+    width: 10.5rem;
+    padding: 0.5rem 0.5rem 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: 0.85rem;
+    background: var(--card);
+    box-shadow: 0 1rem 2rem -1rem rgb(25 21 14 / 0.4);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    translate: 0 -50%;
+    rotate: 1.5deg;
+
+    & b {
+      display: block;
+    }
+
+    & span {
+      color: var(--muted);
+      font-size: 0.8125rem;
+    }
+
+    & .checkin-figure {
+      margin: 0 0 0.5rem;
+    }
+
+    & .checkin-figure__img {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+      border-radius: 0.5rem;
+    }
+  }
+
+  .home-hello:has([data-door='chess']:is(:hover, :focus-visible)) [data-peek='chess'],
+  .home-hello:has([data-door='books']:is(:hover, :focus-visible)) [data-peek='books'],
+  .home-hello:has([data-door='places']:is(:hover, :focus-visible)) [data-peek='places'],
+  .home-hello:has([data-door='sticker']:is(:hover, :focus-visible)) [data-peek='sticker'],
+  .home-hello:has([data-door='writing']:is(:hover, :focus-visible)) [data-peek='writing'],
+  .home-hello:has([data-door='letter']:is(:hover, :focus-visible)) [data-peek='letter'],
+  .home-hello:has([data-door='now']:is(:hover, :focus-visible)) [data-peek='now'] {
+    display: block;
+    animation: home-peek-in 0.18s ease-out;
+  }
+}
+
+@keyframes home-peek-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.home-poke {
+  position: relative;
+  margin-block-start: 2.5rem;
+
+  /* The knight sits at the right end of the button's row. */
+  & > .next-knight {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    margin: 0;
+  }
+}
+
+.home-more {
+  interpolate-size: allow-keywords;
+
+  & summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    margin-inline-start: -0.25rem;
+    padding: 0.125rem 1rem 0.125rem 0.25rem;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  & summary::-webkit-details-marker {
+    display: none;
+  }
+
+  & summary:hover {
+    color: var(--text);
+  }
+
+  & summary:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  &::details-content {
+    block-size: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      block-size 0.35s ease,
+      opacity 0.35s ease,
+      content-visibility 0.35s allow-discrete;
+  }
+
+  &[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+.home-more__arrow {
   display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
-  gap: 0.375rem 1rem;
-  align-items: baseline;
-  padding-block: 1rem;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--door-hi);
+  color: var(--accent);
+  transition: rotate 0.3s ease;
+
+  & svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    /* Three bobs to catch the eye, then it rests. */
+    animation: home-bob 2.4s ease-in-out 3;
+  }
+}
+
+.home-more[open] .home-more__arrow {
+  rotate: 180deg;
+
+  & svg {
+    animation: none;
+  }
+}
+
+.home-more__open,
+.home-more[open] .home-more__closed {
+  display: none;
+}
+
+.home-more[open] .home-more__open {
+  display: inline;
+}
+
+@keyframes home-bob {
+  0%,
+  100% {
+    translate: 0 -2px;
+  }
+
+  50% {
+    translate: 0 3px;
+  }
+}
+
+.home-more__panel {
+  padding-block-start: 1.25rem;
+}
+
+.home-rooms {
   border-block-start: 1px solid var(--rule);
 
-  & h2 {
-    margin: 0;
+  & li {
+    border-block-end: 1px solid var(--rule);
+  }
+
+  & a {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr) auto;
+    gap: 0.125rem 1rem;
+    align-items: baseline;
+    min-height: 2.75rem;
+    padding-block: 0.625rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  & a::after {
+    content: '→' / '';
     color: var(--muted);
-    font: inherit;
+  }
+
+  & span {
+    color: var(--muted);
     font-size: 0.9375rem;
-    font-weight: 500;
   }
 
-  & time {
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-
-  & a > time {
-    color: inherit;
-  }
-
-  & .checkin-figure {
-    width: 8rem;
-    max-width: 100%;
-    margin: 0.625rem 0 0;
+  & a:hover :is(b, span),
+  & a:hover::after {
+    color: var(--accent);
   }
 }
 
-.home-row__line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.125rem 1rem;
-}
-
-.home-row__note {
-  margin-block-start: 0.375rem;
-  color: var(--muted);
-  font-size: 0.9375rem;
-
-  & > :first-child {
-    margin-block-start: 0;
+@media (max-width: 30rem) {
+  .home-rooms a {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  & > :last-child {
-    margin-block-end: 0;
+  .home-rooms span {
+    grid-column: 1;
+    grid-row: 2;
   }
 }
 
-@media (max-width: 36rem) {
-  header.rasa-header {
-    flex-direction: column;
-    align-items: flex-start;
+@media (prefers-reduced-motion: reduce) {
+  .home-more__arrow,
+  .home-more__arrow svg,
+  .home-peek {
+    animation: none;
+    transition: none;
   }
 
-  .home-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .home-row__line {
-    flex-direction: column;
+  /* On its own: a browser that doesn't know ::details-content drops the whole rule it is in. */
+  .home-more::details-content {
+    transition: none;
   }
 }
