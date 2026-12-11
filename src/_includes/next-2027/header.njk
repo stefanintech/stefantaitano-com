@@ -5,6 +5,8 @@
   {%- else %}
   <a href="/" class="rasa-header__name">{{ meta.siteName }}</a>
   {%- endif %}
+  {#- The home page has no header nav. Its paragraph and the list under it are the way in. #}
+  {%- if page.url != "/" %}
   <nav aria-label="{{ meta.navigation.ariaTop }}">
     <ul role="list">
       <li><a href="/articles/">Posts</a></li>
@@ -12,4 +14,5 @@
       <li><a href="/now/"{% if page.url.startsWith("/now/") %} aria-current="page"{% endif %}>Now</a></li>
     </ul>
   </nav>
+  {%- endif %}
 </header>

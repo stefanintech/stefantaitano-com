@@ -1,4 +1,18 @@
 <footer class="rasa-footer">
+  {%- if page.url == "/" %}
+  {#- Home: one short row. Posts, check-ins, /now, and Field Notes are in the page itself. #}
+  <nav aria-label="{{ meta.navigation.ariaBottom }}">
+    <ul role="list">
+      <li><a href="/resume/">Resume</a></li>
+      {% for item in navigation.legal %}
+        <li><a href="{{ item.url }}">{{ item.text }}</a></li>
+      {% endfor %}
+      {% for feedLink in meta.blog.feedLinks %}
+        <li><a href="{{ feedLink.url }}" rel="alternate" type="{{ feedLink.type }}">{{ feedLink.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {%- else %}
   <nav aria-label="{{ meta.navigation.ariaExplore }}">
     <ul role="list">
       <li><a href="/"{% if page.url == "/" %} aria-current="page"{% endif %}>Home</a></li>
@@ -21,6 +35,7 @@
       {% endfor %}
     </ul>
   </details>
+  {%- endif %}
 
   {# The IDs and data-theme-switcher are what theme-toggle.js binds to. #}
   <div class="rasa-theme require-js" role="region" aria-labelledby="theme-switcher-label" data-theme-switcher>

@@ -21,6 +21,30 @@ export default {
   linkLineLabel:
     'Hiring? Résumé, projects, GitHub, and email',
 
+  // The home page paragraph. Each {key} becomes a link to the door with that key in homeDoors.
+  homeParagraph:
+    "Hello friend, I'm Stefan. I started {chess}, most of {books} go through my ears, and I turn the places I visit into little {places}. I built my kids {sticker}, I {writing} now and then, and I send {letter} on the first Monday of every month. Here's what I'm {now}.",
+
+  // The links in the home paragraph: the words that are underlined, and where they go.
+  homeDoors: [
+    {key: 'chess', label: 'chess in my late twenties', url: '/chess/'},
+    {key: 'books', label: 'my books', url: '/bookshelf/'},
+    {key: 'places', label: 'clay scenes', url: '/checkins/'},
+    {key: 'sticker', label: 'a sticker machine', url: '/articles/how-i-built-a-sticker-machine/'},
+    {key: 'writing', label: 'write things down', url: '/articles/'},
+    {key: 'letter', label: 'a letter', url: 'https://buttondown.com/stefantaitano'},
+    {key: 'now', label: 'up to now', url: '/now/'}
+  ],
+
+  // The button under the home paragraph that opens the list of pages, and its label once open.
+  homeMoreOpen: 'Poke around',
+  homeMoreClose: 'Close',
+
+  // Lines in that list that don't come from the newest post, check-in, or /now note.
+  homeRoomChess: 'Late2TheBoard on Lichess',
+  homeRoomBooks: 'Most of these went through my ears',
+  homeRoomLetter: 'A short email on the first Monday of every month',
+
   // <meta name="description"> and og/twitter description for /.
   homeDescription:
     "I'm Stefan, a veteran and software developer. Posts, places I've been, and what I'm up to now.",

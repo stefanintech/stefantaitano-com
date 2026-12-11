@@ -126,6 +126,8 @@ export default async function (eleventyConfig) {
   eleventyConfig.addFilter('slugify', filters.slugifyString);
   eleventyConfig.addFilter('firstBlock', filters.firstBlock);
   eleventyConfig.addFilter('nbsp', filters.nbsp);
+  eleventyConfig.addFilter('fillDoors', filters.fillDoors);
+  eleventyConfig.addFilter('teaser', filters.teaser);
   eleventyConfig.addFilter('checkinAnchor', checkinAnchor);
   eleventyConfig.addFilter('checkinCities', (checkins, centroids) =>
     buildCheckinCities(checkins, {centroids, exclusions: loadExclusions()})
