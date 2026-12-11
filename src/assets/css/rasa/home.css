@@ -18,7 +18,7 @@
 
 body.rasa {
   /* Underline and highlight for the links in the paragraph. */
-  --door-line: #c9a36a;
+  --door-line: #b08442;
   --door-hi: #f3dfb9;
 
   font-family: 'Atkinson Hyperlegible Soft', var(--font-body);
@@ -210,7 +210,8 @@ h1.rasa-header__name {
   & svg {
     width: 1.125rem;
     height: 1.125rem;
-    animation: home-bob 2.4s ease-in-out infinite;
+    /* Three bobs to catch the eye, then it rests. */
+    animation: home-bob 2.4s ease-in-out 3;
   }
 }
 
@@ -294,9 +295,13 @@ h1.rasa-header__name {
 @media (prefers-reduced-motion: reduce) {
   .home-more__arrow,
   .home-more__arrow svg,
-  .home-peek,
-  .home-more::details-content {
+  .home-peek {
     animation: none;
+    transition: none;
+  }
+
+  /* On its own: a browser that doesn't know ::details-content drops the whole rule it is in. */
+  .home-more::details-content {
     transition: none;
   }
 }
