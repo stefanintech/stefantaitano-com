@@ -61,44 +61,6 @@
   border-top: 1px solid var(--rule);
 }
 
-.next-more {
-  border-block: 1px solid var(--rule);
-}
-
-.next-more summary {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 2.75rem;
-  cursor: pointer;
-  list-style: none;
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  &::after {
-    content: '+';
-    margin-inline-start: auto;
-    color: var(--accent);
-    font-family: var(--font-code);
-    font-size: 1.25rem;
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 3px;
-  }
-}
-
-.next-more[open] summary::after {
-  transform: rotate(45deg);
-}
-
-.next-more ul {
-  padding-block-end: 0.75rem;
-}
-
 .next-lichess {
   display: grid;
   grid-template-columns: 7.25rem minmax(0, 1fr);

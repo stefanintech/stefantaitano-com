@@ -589,7 +589,11 @@ describe('2027 home', () => {
     assert.match(home, /<meta property="og:url" content="https:\/\/stefantaitano.com\/"/);
     assert.match(home, /<meta property="og:title" content="Stefan Taitano"/);
     assert.match(home, new RegExp(`<meta property="og:description" content="${homeDescription}"`));
-    for (const html of [now, archive]) assert.match(html, /<summary>More<\/summary>/);
+    // One footer sitewide: /now/ and the archive get the same Explore list as /chess/.
+    const explore = html => html.match(/<nav aria-label="Explore">[\s\S]*?<\/nav>/)?.[0];
+    const chessExplore = explore(readFileSync(fileForRoute('/chess/'), 'utf8')).replaceAll(' aria-current="page"', '');
+    for (const html of [now, archive]) assert.equal(explore(html), chessExplore);
+    assert.equal(explore(home), undefined);
     assert.doesNotMatch(home, /<summary>More<\/summary>/);
     assert.doesNotMatch(home, /blurbs below/);
     assert.doesNotMatch(home, /placeholder copy, inky to write/);
@@ -655,7 +659,7 @@ describe('2027 home', () => {
     assert.equal(fieldNotes.length, 2);
     assert.ok(fieldNotes.every(tag => tag.includes('rel="noopener"')));
 
-    // Atkinson Hyperlegible Soft, self-hosted, on the home page only.
+    // Atkinson Hyperlegible Soft, self-hosted.
     assert.match(home, /font-family:Atkinson Hyperlegible Soft/);
     assert.doesNotMatch(home, /Inter-(Regular|Medium)\.woff2|fonts\.googleapis|fonts\.gstatic/);
     for (const weight of ['Regular', 'Bold']) {
@@ -664,12 +668,16 @@ describe('2027 home', () => {
       assert.ok(isFile(path.join(DIST, font)), `${font} is not in the build`);
     }
     assert.ok(isFile(path.join(DIST, 'assets/fonts/atkinson-hyperlegible-soft/OFL.txt')), 'font license is not shipped');
-    assert.doesNotMatch(now, /Atkinson Hyperlegible Soft/);
+    // The same font on every page, preloaded in both layouts.
+    for (const html of [now, readFileSync(fileForRoute('/articles/'), 'utf8')]) {
+      assert.match(html, /--font-body:"Atkinson Hyperlegible Soft","Atkinson Fallback"/);
+      assert.match(html, /rel="preload" href="\/assets\/fonts\/atkinson-hyperlegible-soft\/AtkinsonHyperlegibleSoft-Regular\.woff2"/);
+    }
     for (const html of [now, archive]) {
       const footerLink = [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)]
         .map(match => match[0])
-        .find(tag => tag.includes('https://buttondown.com/stefantaitano') && />Get Field Notes<\/a>/.test(tag));
-      assert.ok(footerLink, 'preview footer is missing Get Field Notes');
+        .find(tag => tag.includes('https://buttondown.com/stefantaitano') && />Field Notes<\/a>/.test(tag));
+      assert.ok(footerLink, 'footer is missing Field Notes');
       assert.match(footerLink, /rel="noopener"/);
     }
     assert.doesNotMatch(home, /Here(?:'|&#39;)s the latest/);

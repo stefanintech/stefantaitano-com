@@ -27,6 +27,13 @@
       type="font/woff2"
       crossorigin
     />
+    <link
+      rel="preload"
+      href="/assets/fonts/atkinson-hyperlegible-soft/AtkinsonHyperlegibleSoft-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
 
     {% include "head/js-inline.njk" %}
     {% include "head/schema.njk" %}
@@ -39,12 +46,13 @@
   </head>
 
   <body class="rasa">
-    {% include "next-2027/header.njk" %}
+    {% include "rasa/header.njk" %}
 
     <main id="main">
       {{ content | safe }}
     </main>
 
-    {% include "next-2027/footer.njk" %}
+    {% include "rasa/footer.njk" %}
+    {% include "head/js-defer.njk" %}
   </body>
 </html>
