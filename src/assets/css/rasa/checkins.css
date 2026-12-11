@@ -40,12 +40,6 @@ main:has(.rasa-checkins) {
   }
 }
 
-.checkins-cities__title {
-  display: inline;
-  margin: 0;
-  font: inherit;
-}
-
 /* Map colours are the six tokens. The bead rim is amber on light land and gold
    on dark land (both clear 3:1); labels sit on --bg (4.5:1); 3px focus ring. */
 .checkins-map {

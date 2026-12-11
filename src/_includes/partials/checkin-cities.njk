@@ -1,7 +1,42 @@
 {#- Check-ins grouped by city. Set `cities` from the `checkinCities` filter. Counts and links only: no coordinates, no dates. -#}
 {%- if cities.length %}
-<details class="checkins-disclosure">
-  <summary id="checkins-cities-title"><h2 class="checkins-cities__title">Cities</h2></summary>
+<section class="checkins-cities" aria-labelledby="checkins-cities-title">
+<h2 id="checkins-cities-title" class="visually-hidden">Cities</h2>
+<details class="checkins-disclosure" open data-city-ids="{{ cities | join(' ', 'slug') }}">
+  <summary>Cities</summary>
+  <script>
+    (() => {
+      const disclosure = document.currentScript.parentElement;
+      const fragmentId = hash => {
+        try {
+          return decodeURIComponent(hash.slice(1));
+        } catch {
+          return '';
+        }
+      };
+
+      // The list has yet to be parsed. Keep valid incoming city links visible for native scrolling.
+      disclosure.open = disclosure.dataset.cityIds.split(' ').includes(fragmentId(location.hash));
+
+      const revealCity = hash => {
+        if (disclosure.open) return;
+        const city = document.getElementById(fragmentId(hash));
+        if (!city?.matches('.checkins-city') || city.closest('details') !== disclosure) return;
+        disclosure.open = true;
+        return city;
+      };
+
+      document.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0 ||
+            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const pin = event.target.closest('a.checkins-map__spot');
+        if (pin) revealCity(pin.hash);
+      });
+
+      // A hash change may arrive after the browser tried to scroll to a hidden city.
+      addEventListener('hashchange', () => revealCity(location.hash)?.scrollIntoView());
+    })();
+  </script>
   <ul class="checkins-cities__list" role="list">
     {%- for city in cities %}
     <li class="checkins-city" id="{{ city.slug }}">
@@ -16,4 +51,5 @@
     {%- endfor %}
   </ul>
 </details>
+</section>
 {%- endif %}

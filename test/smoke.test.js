@@ -327,7 +327,7 @@ describe('built site', () => {
     assert.match(html, /<li[^>]*class="checkins-city"/, 'check-ins page rendered no cities');
   });
 
-  it('leads with the glacier before closed browsing controls and keeps its gallery tile', () => {
+  it('leads with the glacier before the browsing controls and keeps its gallery tile', () => {
     const html = readFileSync(path.join(DIST, 'checkins', 'index.html'), 'utf8');
     const lead = html.match(/<p class="rasa-checkins__intro">[^<]*<\/p>\s*<div class="rasa-checkins__feature">\s*(<figure\b[\s\S]*?<\/figure>)\s*<\/div>/);
     assert.ok(lead, 'expected a featured scene immediately after the Check-ins intro');
@@ -349,8 +349,10 @@ describe('built site', () => {
 
     const afterLead = html.slice(lead.index + lead[0].length);
     assert.match(afterLead, /^\s*<details class="checkins-disclosure">\s*<summary>Map of cities with check-ins<\/summary>/);
-    assert.match(afterLead, /<\/details>\s*<details class="checkins-disclosure">\s*<summary id="checkins-cities-title">\s*<h2[^>]*>Cities<\/h2>\s*<\/summary>/);
-    assert.match(afterLead, /<\/details>\s*<section[^>]*class="rasa-tiles"/);
+    assert.match(
+      afterLead,
+      /<\/details>\s*<section\b(?=[^>]*\sclass="checkins-cities")(?=[^>]*\saria-labelledby="checkins-cities-title")[^>]*>\s*<h2\b(?=[^>]*\sid="checkins-cities-title")(?=[^>]*\sclass="visually-hidden")[^>]*>\s*Cities\s*<\/h2>\s*<details\b(?=[^>]*\sclass="checkins-disclosure")(?=[^>]*\sopen(?=\s|>))[^>]*>\s*<summary>\s*Cities\s*<\/summary>[\s\S]*?<\/details>\s*<\/section>\s*<section\b(?=[^>]*\sclass="rasa-tiles")[^>]*>/
+    );
   });
 
   it('gives every image an alt, or marks an empty alt as decorative', () => {

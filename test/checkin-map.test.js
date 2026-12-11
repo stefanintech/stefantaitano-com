@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {describe, it} from 'node:test';
+import {runInNewContext} from 'node:vm';
 import Eleventy from '@11ty/eleventy';
 import {createCheckinsCollection} from '../src/_config/collections.js';
 import {drafts} from '../src/_config/plugins/drafts.js';
@@ -91,6 +92,95 @@ describe('fixture build (collection → exclusions → city list)', () => {
     assert.match(cities, /2 check-ins/);
     assert.match(cities, /<a href="#checkin-[0-9a-f]{10}">Example Pier<\/a>/);
     assert.match(cities, /<a href="#checkin-[0-9a-f]{10}">Trail<\/a>/);
+  });
+
+  it('renders a named Cities region with a heading outside the disclosure', async () => {
+    const {cities: html} = await build();
+    assert.equal(html.split('id="checkins-cities-title"').length - 1, 1);
+    assert.match(html, /<section class="checkins-cities" aria-labelledby="checkins-cities-title">\s*<h2 id="checkins-cities-title" class="visually-hidden">Cities<\/h2>\s*<details[^>]*>\s*<summary>Cities<\/summary>/);
+  });
+
+  it('keeps city fragments reachable with or without native fragment reveal', async () => {
+    const {cities: html, map} = await build();
+    const directory = html.match(/<details\b([^>]*)>\s*<summary>Cities<\/summary>([\s\S]*?)<\/details>/);
+    assert.ok(directory, 'expected a native Cities disclosure');
+    assert.match(directory[1], /(?:^|\s)open(?:\s|$)/, 'Cities must render open without JavaScript');
+    const script = directory[2].match(/^\s*<script>([\s\S]*?)<\/script>\s*<ul class="checkins-cities__list"/);
+    assert.ok(script, 'expected disclosure setup before parsing the list');
+    const cityIds = Array.from(directory[2].matchAll(/<li class="checkins-city" id="([^"]+)"/g), match => match[1]);
+    assert.ok(cityIds.length);
+    for (const id of cityIds) assert.equal(html.split(`id="${id}"`).length - 1, 1);
+    assert.deepEqual(directory[1].match(/data-city-ids="([^"]+)"/)?.[1].split(' '), cityIds);
+    const pinHashes = Array.from(map.matchAll(/<a class="checkins-map__spot" href="([^"]+)"/g), match => match[1]);
+    assert.ok(pinHashes.length);
+    for (const hash of pinHashes) assert.ok(cityIds.includes(decodeURIComponent(hash.slice(1))));
+
+    const pinHash = pinHashes[0];
+    const cityId = decodeURIComponent(pinHash.slice(1));
+    const start = hash => {
+      const disclosure = {open: true, dataset: {cityIds: cityIds.join(' ')}};
+      const location = {hash};
+      const events = new Map();
+      const addEventListener = (type, handler) => events.set(type, handler);
+      let scrolls = 0;
+      const city = {
+        matches: selector => selector === '.checkins-city',
+        closest: selector => selector === 'details' ? disclosure : null,
+        scrollIntoView: () => {
+          assert.equal(disclosure.open, true);
+          scrolls++;
+        }
+      };
+      const document = {
+        currentScript: {parentElement: disclosure},
+        addEventListener,
+        getElementById: () => null
+      };
+      runInNewContext(script[1], {document, location, addEventListener});
+      // The parser reaches the city after the script runs. No native reveal is simulated.
+      document.getElementById = id => id === cityId ? city : null;
+      const clickPin = overrides => events.get('click')({
+        button: 0,
+        target: {closest: selector => selector === 'a.checkins-map__spot' ? {hash: pinHash} : null},
+        ...overrides
+      });
+      return {disclosure, location, events, clickPin, scrolls: () => scrolls};
+    };
+
+    assert.equal(start(pinHash).disclosure.open, true);
+    assert.equal(start('#%63' + cityId.slice(1)).disclosure.open, true);
+    for (const hash of ['', '#checkins-cities-title', '#city-missing', '#%zz']) {
+      assert.equal(start(hash).disclosure.open, false);
+    }
+
+    const visit = start('');
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey', 'defaultPrevented']) {
+      visit.clickPin({[modifier]: true});
+      assert.equal(visit.disclosure.open, false);
+    }
+    visit.clickPin({button: 1});
+    assert.equal(visit.disclosure.open, false);
+    visit.clickPin({detail: 0});
+    assert.equal(visit.disclosure.open, true);
+    assert.equal(visit.location.hash, '');
+
+    visit.location.hash = pinHash;
+    visit.events.get('hashchange')();
+    assert.equal(visit.scrolls(), 0, 'an open city uses ordinary fragment navigation');
+    visit.disclosure.open = false;
+    visit.clickPin();
+    assert.equal(visit.disclosure.open, true, 'the same pin reveals a manually closed directory');
+
+    visit.disclosure.open = false;
+    for (const hash of ['#checkins-cities-title', '#city-missing', '#%zz']) {
+      visit.location.hash = hash;
+      visit.events.get('hashchange')();
+      assert.equal(visit.disclosure.open, false);
+    }
+    visit.location.hash = pinHash;
+    visit.events.get('hashchange')();
+    assert.equal(visit.disclosure.open, true);
+    assert.equal(visit.scrolls(), 1, 'scroll after revealing a previously hidden fragment');
   });
 
   it('drops drafts and future publishAfter entries from the collection itself', async () => {
