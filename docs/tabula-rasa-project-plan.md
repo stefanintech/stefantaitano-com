@@ -173,6 +173,8 @@ This is a deliberate, temporary exception to "do not invent a parallel layout." 
 
 ## Phase 2 — The stream on `/next/`
 
+_Removed 11 Dec 2026: the home page no longer has a stream, and `homeStream` is deleted. The check-in fixture tests now live in `test/checkin-tiles.test.js`._
+
 **Build:** the approved intro, verbatim, then a `homeStream` collection in `src/_config/collections.js` that merges `allPosts`, `nowEntries`, and `checkins` (from the filtered collection only), sorts newest first, and keeps 30. Card partials in `src/_includes/rasa/`: `card-post.njk`, `card-checkin.njk` (reuses `checkin-figure.njk`), `card-now.njk`. Add `id="now-YYYY-MM-DD"` to each entry on `/now/`. That is the one additive change to a live page.
 
 **Tests:** extend the check-in fixture tests: a future `publishAfter` and a draft never appear in the stream, the stream HTML has no `lat`, `lon`, or coordinate-looking numbers, and a `precision: city` card shows the city only.

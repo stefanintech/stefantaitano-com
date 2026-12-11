@@ -26,6 +26,51 @@
   line-gap-override: 0%;
 }
 
+/* Atkinson Hyperlegible Soft from namesakefyi/atkinson-hyperlegible-soft,
+   licensed under the SIL OFL (OFL.txt sits next to the files). The body font
+   on every page. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Soft';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/atkinson-hyperlegible-soft/AtkinsonHyperlegibleSoft-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Soft';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/fonts/atkinson-hyperlegible-soft/AtkinsonHyperlegibleSoft-Bold.woff2') format('woff2');
+}
+
+/* Arial with Atkinson's line metrics, shown until Atkinson loads. Atkinson is
+   within 0.2% of Arial's width over the home paragraph, so only ascent
+   (0.80em) and descent (0.25em) need overriding. Measured in Chrome with
+   canvas measureText on 11 Dec 2026. */
+@font-face {
+  font-family: 'Atkinson Fallback';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 100.2%;
+  ascent-override: 79.8%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Atkinson Fallback';
+  font-style: normal;
+  font-weight: 700;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 100.2%;
+  ascent-override: 79.8%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
 :root {
   --bg: #fbf8f3;
   --text: #322d25;
@@ -35,7 +80,7 @@
   --card: #ffffff;
 
   --font-hand: 'Caveat', 'Caveat Fallback', cursive;
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Atkinson Hyperlegible Soft', 'Atkinson Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --column: 40rem;
 
@@ -271,11 +316,6 @@ main {
   background: var(--accent);
 }
 
-.rasa-intro {
-  margin-block-end: 0;
-  font-size: 1.1875rem;
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -285,188 +325,6 @@ main {
   white-space: nowrap;
 }
 
-.rasa-stream {
-  margin: 1.25rem 0 0;
-  padding: 0;
-  list-style: none;
-
-  & > li {
-    padding-block: 1.25rem;
-    border-top: 1px solid var(--rule);
-  }
-
-  & > li:first-child {
-    padding-block-start: 0.75rem;
-  }
-}
-
-.rasa-card > * {
-  margin-block: 0;
-}
-
-.rasa-card > * + * {
-  margin-top: 0.5rem;
-}
-
-.rasa-card__type,
-.rasa-card__date {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.rasa-card__type {
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.rasa-card__title {
-  font-size: 2rem;
-  line-height: 1.15;
-}
-
-.rasa-card__label {
-  font-weight: 600;
-}
-
-.rasa-card__note > :where(*),
-.rasa-card__body > :where(*) {
-  margin-block: 0 0.75rem;
-}
-
-.rasa-card__body > :where(h1, h2, h3, h4, h5, h6) {
-  margin-block: 1.15rem 0.35rem;
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: 1.1rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.rasa-card__body :where(h1, h2, h3, h4, h5, h6) :where(a) {
-  color: inherit;
-  font: inherit;
-  text-decoration: none;
-}
-
-/* /now photos stay modest so they don't break the rhythm of text cards. */
-.rasa-card__body img {
-  display: block;
-  width: auto;
-  max-width: min(100%, 20rem);
-  height: auto;
-  max-height: 18rem;
-  border-radius: 0.5rem;
-}
-
-/* Compact check-in: a small 3:2 thumbnail beside the type, label, note, and date,
-   so each one is about as tall as a text card. */
-.rasa-card--checkin:has(.rasa-card__thumb) {
-  display: grid;
-  grid-template-columns: clamp(6.5rem, 28vw, 9rem) minmax(0, 1fr);
-  column-gap: 1rem;
-  align-content: start;
-
-  & > * {
-    grid-column: 2;
-  }
-
-  & > .rasa-card__thumb {
-    grid-column: 1;
-    grid-row: 1 / span 4;
-    align-self: start;
-    display: block;
-    border-radius: 0.5rem;
-  }
-
-  & .checkin-figure {
-    margin: 0;
-  }
-
-  & > * + * {
-    margin-top: 0.25rem;
-  }
-}
-
-.rasa-card .checkin-figure__img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 3 / 2;
-  object-fit: contain;
-  border-radius: 0.5rem;
-  background: var(--card);
-}
-
-/* Feed links keep their look but get a 44px hit area: vertical padding on an
-   inline box grows the target without moving the line. */
-.rasa-card :where(.rasa-card__title, .rasa-card__label, .rasa-card__date, .rasa-card__more) a {
-  padding-block: 0.75rem;
-}
-
-.rasa-card__title a {
-  padding-block: 0.35rem;
-}
-
-.rasa-card__date a {
-  padding-block: 0.85rem;
-}
-
-.rasa-card__body a {
-  padding-block: 0.7rem;
-}
-
-.rasa-linkline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 0.4rem;
-  margin-top: 0.75rem;
-  font-size: 0.9375rem;
-
-  & .rasa-linkline__prefix {
-    color: var(--muted);
-  }
-
-  & ul {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  & li {
-    display: flex;
-    align-items: center;
-    color: var(--muted);
-  }
-
-  & li + li::before {
-    content: '·' / '';
-    padding-inline: 0.15rem;
-  }
-
-  & a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding-inline: 0.4rem;
-    color: var(--muted);
-  }
-
-  & li:first-child a {
-    padding-inline-start: 0;
-  }
-
-  & a:hover {
-    color: var(--accent);
-  }
-}
-
-.rasa-card__note > :where(:last-child) {
-  margin-block-end: 0;
-}
 
 /* Day image unless data-theme is dark. No prefers-color-scheme branch: the
    inline theme script already sets data-theme from it on a first visit.
@@ -478,9 +336,4 @@ main {
 
 :root[data-theme='dark'] .checkin-figure__img[data-variant='night'] {
   display: block;
-}
-
-.rasa-stream__more {
-  padding-top: 1.75rem;
-  border-top: 1px solid var(--rule);
 }

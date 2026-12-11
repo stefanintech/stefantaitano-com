@@ -2,13 +2,15 @@
   <a href="#main" class="skip-link">{{ meta.skipContent }}</a>
   {%- if compactHeader %}
   <a href="/" class="rasa-header__home"><span aria-hidden="true">&larr;</span> Home</a>
+  {%- elif page.url == "/" %}
+  {#- The home page has no header nav. Its paragraph and the list under it are the way in. #}
+  <h1 class="rasa-header__name">{{ meta.siteName }}</h1>
   {%- else %}
-  <a href="/" class="rasa-header__name"{% if page.url == "/" %} aria-current="page"{% endif %}>{{ meta.siteName }}</a>
+  <a href="/" class="rasa-header__name">{{ meta.siteName }}</a>
   <nav aria-label="{{ meta.navigation.ariaTop }}">
     <ul role="list">
-      <li><a href="/articles/"{% if page.url.startsWith("/articles/") %} aria-current="page"{% endif %}>Posts</a></li>
-      <li><a href="/checkins/"{% if page.url == "/checkins/" %} aria-current="page"{% endif %}>Check-ins</a></li>
-      <li><a href="/now/"{% if page.url == "/now/" %} aria-current="page"{% endif %}>Now</a></li>
+      {#- Opens the list under the home paragraph. The footer's Explore list has every page too. #}
+      <li><a href="/#poke-around">{{ siteCopy.homeMoreOpen }}</a></li>
     </ul>
   </nav>
   {%- endif %}

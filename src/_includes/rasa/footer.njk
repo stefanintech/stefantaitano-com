@@ -9,6 +9,20 @@
   {text: "Field Notes", url: "https://buttondown.com/stefantaitano", external: true}
 ] %}
 <footer class="rasa-footer">
+  {%- if page.url == "/" %}
+  {#- Home: one short row. The other pages are in the paragraph and the list under it. #}
+  <nav aria-label="{{ meta.navigation.ariaBottom }}">
+    <ul role="list">
+      <li><a href="/resume/">Résumé</a></li>
+      {% for item in navigation.legal %}
+        <li><a href="{{ item.url }}">{{ item.text }}</a></li>
+      {% endfor %}
+      {% for feedLink in meta.blog.feedLinks %}
+        <li><a href="{{ feedLink.url }}" rel="alternate" type="{{ feedLink.type }}">{{ feedLink.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {%- else %}
   <span class="lichess-status" data-lichess-status hidden></span>
 
   {%- if not compactHeader %}
@@ -31,6 +45,7 @@
       {% endfor %}
     </ul>
   </nav>
+  {%- endif %}
 
   {# The IDs and data-theme-switcher are what theme-toggle.js binds to. #}
   <div class="rasa-theme require-js" role="region" aria-labelledby="theme-switcher-label" data-theme-switcher>
@@ -39,5 +54,12 @@
     <button type="button" id="dark-theme-toggle" data-theme="dark">{{ meta.themeSwitch.dark }}</button>
   </div>
 
+  {%- if showPuzzle %}
+  <div class="next-footer__end">
+    {% include "next-2027/knight-button.njk" %}
+    <p class="rasa-footer__copy">&copy; {% year %} {{ meta.siteName }}</p>
+  </div>
+  {%- else %}
   <p class="rasa-footer__copy">&copy; {% year %} {{ meta.siteName }}</p>
+  {%- endif %}
 </footer>

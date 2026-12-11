@@ -20,7 +20,6 @@ import {
   getAllPosts,
   getAllTalks,
   getCheckins,
-  getHomeStream,
   getNowEntries,
   nowAnchor,
   showInSitemap
@@ -67,7 +66,6 @@ export default async function (eleventyConfig) {
   eleventyConfig.addCollection('allTalks', getAllTalks);
   eleventyConfig.addCollection('nowEntries', getNowEntries);
   eleventyConfig.addCollection('checkins', getCheckins);
-  eleventyConfig.addCollection('homeStream', getHomeStream);
   eleventyConfig.addCollection('showInSitemap', showInSitemap);
 
   // ---------------------  Plugins

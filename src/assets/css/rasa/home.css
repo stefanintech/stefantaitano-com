@@ -1,27 +1,7 @@
-/* Atkinson Hyperlegible Soft from namesakefyi/atkinson-hyperlegible-soft, licensed under the SIL OFL.
-   This bundle is homepage-only. */
-@font-face {
-  font-family: 'Atkinson Hyperlegible Soft';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/assets/fonts/atkinson-hyperlegible-soft/AtkinsonHyperlegibleSoft-Regular.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Atkinson Hyperlegible Soft';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/assets/fonts/atkinson-hyperlegible-soft/AtkinsonHyperlegibleSoft-Bold.woff2') format('woff2');
-}
-
 body.rasa {
   /* Underline and highlight for the links in the paragraph. */
   --door-line: #b08442;
   --door-hi: #f3dfb9;
-
-  font-family: 'Atkinson Hyperlegible Soft', var(--font-body);
 }
 
 @media (prefers-color-scheme: dark) {

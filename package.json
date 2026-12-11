@@ -20,7 +20,7 @@
     "start": "npm run dev:11ty",
     "build": "npm run clean && npm run test:checkins && npm run build:11ty",
     "test": "npm run test:checkins && node --test ./test/home-filters.test.js ./test/alt-text.test.js ./test/checkin-privacy.test.js",
-    "test:checkins": "node --test ./test/checkin-map.test.js ./test/checkin-rebuild.test.js ./test/home-stream.test.js",
+    "test:checkins": "node --test ./test/checkin-map.test.js ./test/checkin-rebuild.test.js ./test/checkin-tiles.test.js",
     "lint": "eslint . && node ./src/_config/setup/lint-frontmatter.js",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "smoke": "node --test ./test/smoke.test.js",
