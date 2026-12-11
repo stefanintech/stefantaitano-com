@@ -46,7 +46,7 @@ describe('check-in coordinate fields', () => {
 });
 
 describe('future check-ins in build output', () => {
-  const entries = () => readCheckinEntries(path.join(ROOT, 'test/fixtures/home-stream/checkins'));
+  const entries = () => readCheckinEntries(path.join(ROOT, 'test/fixtures/checkin-tiles/checkins'));
 
   it('reads the planted future fixture', () => {
     const future = entries().find(entry => entry.slug === '2099-01-01-futureville');

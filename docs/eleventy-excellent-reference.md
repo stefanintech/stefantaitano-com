@@ -20,7 +20,7 @@ Older plans in `docs/` (chess, check-ins, redesign, retro skin, footer counter) 
 
 - Header: `src/_includes/rasa/header.njk`. Name links home, then Posts, Check-ins, Now. `compactHeader: true` (used by `/links/`) swaps it for a single Home link and hides the footer page list.
 - Footer: `src/_includes/rasa/footer.njk`. Lichess status, the other pages, feeds, `navigation.legal`, theme switch.
-- Home: `src/pages/index.njk` → `src/_includes/rasa/home.njk`. The approved intro, then `collections.homeStream` (newest 30 posts, check-ins, and `/now` entries) through `rasa/stream.njk` and the `card-*.njk` partials.
+- Home: `src/pages/next-2027/index.njk` on the `next-2027` layout. One paragraph from `siteCopy.homeParagraph` and a "Poke around" list. The plan is `docs/home-paragraph-project-plan.md`.
 - Head: `head/js-inline.njk` (theme script, Lichess status; keep the storage key), `head/schema.njk`, `head/meta-info.njk`, `head/js-defer.njk`.
 
 ## CSS

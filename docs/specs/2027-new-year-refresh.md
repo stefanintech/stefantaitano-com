@@ -2,6 +2,8 @@
 
 **Status (23 Nov 2026):** Live, at Stefan's request. `/` is this design. `/now/` is the snapshot. Dated notes are at `/now/archive/`. `/next-2027/`, `/next-2027/now/`, and `/next-2027/now/archive/` redirect. The record is `docs/specs/done-archive.md`.
 
+**Update (11 Dec 2026):** The home page moved on to one paragraph (`docs/home-paragraph-project-plan.md`). `collections.homeStream`, the old greeting, and its rows are gone.
+
 The brief below is the preview that shipped. "Kept off the live site" describes that preview, not the site after 23 Nov 2026.
 
 ## Goal

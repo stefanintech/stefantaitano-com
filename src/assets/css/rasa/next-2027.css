@@ -1,22 +1,6 @@
 /* Home, /now/, and /now/archive/. Inlined on those pages only.
    Crew board rules live in next-2027-board.css and stay unloaded while the board is off the homepage. */
 
-.next-preview {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.next-latest {
-  margin-top: 2rem;
-}
-
-.next-rest {
-  margin: 0;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--rule);
-}
-
 .next-now__lead {
   margin-block: 0.5rem 0;
 }
@@ -113,37 +97,6 @@
 
 .next-more ul {
   padding-block-end: 0.75rem;
-}
-
-.next-hello {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-.next-hello .rasa-intro {
-  flex: 1 1 auto;
-  margin: 0;
-}
-
-.next-hello .next-knight {
-  flex: none;
-  margin-top: calc(0.15rem + (1.75rem - 44px) / 2);
-}
-
-.next-notes {
-  margin: 0.5rem 0 0;
-  color: var(--muted);
-  font-size: 0.9375rem;
-  line-height: 1.4;
-}
-
-.next-notes a {
-  color: inherit;
-}
-
-.next-rest + .next-lichess {
-  margin-top: 1.5rem;
 }
 
 .next-lichess {

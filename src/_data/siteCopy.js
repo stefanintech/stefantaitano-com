@@ -1,26 +1,7 @@
 // Short copy that changes often. Templates read these keys; edit the strings here, not in the templates.
 // An empty string (or empty list) leaves its element out of the page.
-import {author} from './meta.js';
 
 export default {
-  // Home intro, above the link line and the stream.
-  // The two emoji are decorative. They stay in aria-hidden spans, same as other decorative marks.
-  intro:
-    'Hello friend, I\'m Stefan <span aria-hidden="true">👋🏽</span>. Do you like RuneScape, World of Warcraft, or chess? Let\'s be friends! I\'ve got some blurbs below, so check them out <span aria-hidden="true">🧢</span>',
-
-  // Home link line under the intro, in order.
-  linkLine: [
-    {label: 'Résumé', url: '/resume/'},
-    {label: 'Projects', url: '/projects/'},
-    {label: 'GitHub', url: 'https://github.com/stefanintech'},
-    {label: 'Email', url: `mailto:${author.email}`}
-  ],
-  // Visible muted prefix before the link line. Hidden from screen readers; linkLineLabel says it instead.
-  linkLinePrefix: 'Hiring?',
-  // Screen-reader name for the link line.
-  linkLineLabel:
-    'Hiring? Résumé, projects, GitHub, and email',
-
   // The home page paragraph. Each {key} becomes a link to the door with that key in homeDoors.
   homeParagraph:
     "Hello friend, I'm Stefan. I started {chess}, most of {books} go through my ears, and I turn the places I visit into little {places}. I built my kids {sticker}, I {writing} now and then, and I send {letter} on the first Monday of every month. Here's what I'm {now}.",
@@ -55,9 +36,5 @@ export default {
 
   // Caption under the /checkins/ map.
   checkinsMapCaption:
-    "Dots mark the middle of each city, never the exact spot. A small town I've only been to once shows up at the nearest big city. You can browse them by city below.",
-
-  // Link at the end of each /now card on the home stream.
-  nowMore:
-    "More of what I'm up to"
+    "Dots mark the middle of each city, never the exact spot. A small town I've only been to once shows up at the nearest big city. You can browse them by city below."
 };
