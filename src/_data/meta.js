@@ -3,7 +3,7 @@ export const url = process.env.URL || 'https://stefantaitano.com';
 export const domain = new URL(url).hostname;
 export const siteName = 'Stefan Taitano';
 export const siteDescription =
-  "Stefan Taitano's site: chess, audiobooks, clay scenes of the places he's been, and posts now and then.";
+  "Stefan Taitano. Chess, audiobooks, clay scenes of places I've been, and posts I write now and then.";
 export const siteType = 'Person'; // schema
 export const locale = 'en_EN';
 export const lang = 'en';

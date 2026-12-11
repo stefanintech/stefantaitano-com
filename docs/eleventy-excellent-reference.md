@@ -44,7 +44,7 @@ Add page CSS with the `rasa` bucket. The layout inlines the whole bucket in a `<
 ```
 
 - **Palette.** Six custom properties in `site.css`, light and dark: `--bg`, `--text`, `--muted`, `--rule`, `--accent`, `--card`. Dark applies on `:root[data-theme='dark']` and, with no stored choice, `prefers-color-scheme: dark`. Don't add colours outside these six.
-- **Type.** `--font-hand` (Caveat, headings only, self-hosted under `src/assets/fonts/caveat/`), `--font-body` (`system-ui` stack), `--font-code` (`ui-monospace`). `--column` is the 40rem reading width.
+- **Type.** `--font-hand` (Caveat, headings only, self-hosted under `src/assets/fonts/caveat/`), `--font-body` (Atkinson Hyperlegible Soft, self-hosted under `src/assets/fonts/atkinson-hyperlegible-soft/`, with a metric-matched Arial fallback), `--font-code` (`ui-monospace`). `--column` is the 40rem reading width.
 - **Style.** Native nesting, `:where()` for low specificity, no utility classes, no framework.
 - **Check-in images.** `partials/checkin-figure.njk` prints a day and a night `<img>`. `site.css` shows the day image unless `data-theme` is `dark`. Don't tint them with CSS.
 - **Cache.** Netlify caches `/assets/*` for a month. New CSS goes in the inline bucket or gets a new filename.

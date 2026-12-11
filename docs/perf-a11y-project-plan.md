@@ -102,9 +102,7 @@ The gap between 13.6 s and 3.1 s is image re-encoding. `npm run clean` deletes `
 | What | Where |
 | --- | --- |
 | Check-in figure (day + night `<img>`) | `src/_includes/partials/checkin-figure.njk` |
-| Home stream check-in card | `src/_includes/rasa/card-checkin.njk` |
 | `/checkins/` tiles | `src/_includes/rasa/checkin-tiles.njk` |
-| Card and thumbnail CSS | `src/assets/css/rasa/site.css` (`.rasa-card--checkin`) |
 | Tile CSS | `src/assets/css/rasa/checkins.css` (`.rasa-tiles__list`, `.rasa-tile`) |
 | Image transform config | `eleventy.config.js` (`eleventyImageTransformPlugin`) |
 | Committed check-in images and checks | `src/assets/images/checkins/`, `npm run checkins:images -- --check` |
@@ -224,7 +222,7 @@ Each phase is one PR and ships on its own. Phase 5 is stretch.
 **Build**
 
 - `checkin-figure.njk`: drop `width="1600"` and `height="1067"`, add `eleventy:widths="320,480,800,1200"`, and take `sizes` (`figureSizes`) from the caller. eleventy-img writes `width="1200" height="800"` back from its output, which is the same 3:2 box. Both variants stay `loading="lazy"`.
-- `card-checkin.njk` (home stream): `sizes="(min-width: 32.2rem) 9rem, (min-width: 23.2rem) 28vw, 6.5rem"`, matching `clamp(6.5rem, 28vw, 9rem)`.
+- `card-checkin.njk` (home stream, deleted 11 Dec 2026): `sizes="(min-width: 32.2rem) 9rem, (min-width: 23.2rem) 28vw, 6.5rem"`, matching `clamp(6.5rem, 28vw, 9rem)`.
 - `checkin-tiles.njk` (`/checkins/`): `sizes="(min-width: 74.5rem) 21.7rem, (min-width: 59rem) calc(33.33vw - 3.1rem), (min-width: 39.75rem) calc(50vw - 3.3rem), calc(100vw - 3.9rem)"`. This comes from `main` (`min(100vw - 2.5rem, 72rem)`), the `minmax(18rem, 1fr)` grid with a 1.25rem gap, and the tile's 0.75rem padding and 1px border. Each value comes out a pixel or two over the real slot, never under.
 - Alt stays on each `<img>` from `image.alt`. The hidden variant is `display: none`, so it's out of the accessibility tree and the alt isn't read twice.
 
