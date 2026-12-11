@@ -1,4 +1,4 @@
-{#- /checkins/: map, city list, then one tile per published check-in, newest first. Set `checkins` from `collections.checkins`. -#}
+{#- /checkins/: featured scene, city browsing, and the newest-first gallery. -#}
 <div class="rasa-checkins">
   <h1>{{ title }}</h1>
   {%- if siteCopy.checkinsIntro %}
@@ -6,6 +6,16 @@
   {%- endif %}
 
   {% if checkins.length %}
+    {# Mendenhall Glacier. The original tile keeps the anchor and its place in the gallery. #}
+    {% for checkin in checkins %}
+      {% if (checkin | checkinAnchor) == 'checkin-7f48143fad' and checkin.data.image %}
+        {% set figureSizes = "(min-width: 46.5rem) 44rem, calc(100vw - 2.5rem)" %}
+        <div class="rasa-checkins__feature">
+          {% include "partials/checkin-figure.njk" %}
+        </div>
+      {% endif %}
+    {% endfor %}
+
     {% set cities = checkins | checkinCities(cityCentroids) %}
     {% set checkinMap = cities | checkinMap(cityCentroids, checkinMapOutline) %}
     {% include "partials/checkin-map.njk" %}

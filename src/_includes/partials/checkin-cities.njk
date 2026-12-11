@@ -1,7 +1,7 @@
 {#- Check-ins grouped by city. Set `cities` from the `checkinCities` filter. Counts and links only: no coordinates, no dates. -#}
 {%- if cities.length %}
-<section class="checkins-cities" aria-labelledby="checkins-cities-title">
-  <h2 id="checkins-cities-title" class="checkins-cities__title">Cities</h2>
+<details class="checkins-disclosure">
+  <summary id="checkins-cities-title"><h2 class="checkins-cities__title">Cities</h2></summary>
   <ul class="checkins-cities__list" role="list">
     {%- for city in cities %}
     <li class="checkins-city" id="{{ city.slug }}">
@@ -15,5 +15,5 @@
     </li>
     {%- endfor %}
   </ul>
-</section>
+</details>
 {%- endif %}
