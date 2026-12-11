@@ -18,8 +18,8 @@ Older plans in `docs/` (chess, check-ins, redesign, retro skin, footer counter) 
 
 `src/_layouts/talk.njk` is the talk page and sits on `base`.
 
-- Header: `src/_includes/rasa/header.njk`. Name links home, then Posts, Check-ins, Now. `compactHeader: true` (used by `/links/`) swaps it for a single Home link and hides the footer page list.
-- Footer: `src/_includes/rasa/footer.njk`. Lichess status, the other pages, feeds, `navigation.legal`, theme switch.
+- Header: `src/_includes/rasa/header.njk`, on every page, including the `next-2027` layout. On `/` it is the name as an `h1` with no nav. Elsewhere the name links home, then Posts, Check-ins, Now. `compactHeader: true` (used by `/links/`) swaps it for a single Home link and hides the footer page list.
+- Footer: `src/_includes/rasa/footer.njk`, on every page. Lichess status, the other pages, feeds, `navigation.legal`, theme switch. On `/` it is one row: Resume, `navigation.legal`, feeds.
 - Home: `src/pages/next-2027/index.njk` on the `next-2027` layout. One paragraph from `siteCopy.homeParagraph` and a "Poke around" list. The plan is `docs/home-paragraph-project-plan.md`.
 - Head: `head/js-inline.njk` (theme script, Lichess status; keep the storage key), `head/schema.njk`, `head/meta-info.njk`, `head/js-defer.njk`.
 

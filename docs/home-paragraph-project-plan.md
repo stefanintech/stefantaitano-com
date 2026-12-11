@@ -1,6 +1,6 @@
 # One paragraph — Project plan
 
-**Status (11 Dec 2026):** Phase 1 is built: `/` is one paragraph with a "Poke around" list under it, set in Atkinson Hyperlegible Soft. Phases 2 to 5 are not started. Each one waits for Stefan to say "next phase".
+**Status (11 Dec 2026):** Phases 1 to 5 are built. Phase 1 shipped in #129. Phases 2 to 5 are one PR, at Stefan's request ("Implement 1-4"), with one commit per phase. Open decisions are listed under each phase.
 
 **Outcome:** The site stops reading like a developer's portfolio. The home page is a few personal sentences where every underlined phrase opens a part of the site, and the rest of the pages match that look and that framing.
 
@@ -24,10 +24,9 @@
 | `src/pages/next-2027/index.njk` | The home page. Finds the newest post, check-in, and `/now` note, then prints the paragraph, the peeks, and the list. |
 | `src/_data/siteCopy.js` | `homeParagraph`, `homeDoors`, the button labels, and the three fixed lines in the list. Edit copy here, not in the template. |
 | `src/_config/filters/home.js` | `fillDoors` turns `{key}` in the paragraph into links. `teaser` cuts a `/now` note down to one line. |
-| `src/assets/css/rasa/home.css` | Home-only styles and the two `@font-face` rules. |
-| `src/_includes/next-2027/header.njk`, `footer.njk` | Header and footer for `/`, `/now/`, and `/now/archive/`. The home page gets no header nav and a one-row footer. |
-| `src/_includes/rasa/header.njk`, `footer.njk` | Header and footer for every other page. |
-| `src/assets/css/rasa/site.css` | Colours, the Caveat heading font, and the `system-ui` body font for every page. |
+| `src/assets/css/rasa/home.css` | Home-only styles. |
+| `src/_includes/rasa/header.njk`, `footer.njk` | The one header and footer for every page. On `/` the header has no nav and the footer is one row. |
+| `src/assets/css/rasa/site.css` | Colours, the Caveat heading font, and the Atkinson Hyperlegible Soft body font (with its metric-matched Arial fallback) for every page. |
 | `test/smoke.test.js` | "2027 home" pins the paragraph, its seven links, the list, and the font. |
 
 ## Standing rules
@@ -59,7 +58,11 @@
 
 **Done when:** `/` shows the paragraph and the closed list in both themes at 1440 and 390 wide, `npm run check` passes, and the deploy preview matches the mockup.
 
-## Phase 2 — One look on every page
+## Phase 2 — One look on every page (built)
+
+**Built:** Atkinson Hyperlegible Soft is the body font on every page, preloaded in both layouts, with an Arial fallback sized to its metrics. Headings and the name stay in Caveat. `next-2027/header.njk` and `footer.njk` are folded into the `rasa` ones and deleted. `/now/` and the archive now get the same Explore footer as every other page. No italic file: three lines on the site are italic, and the browser slants them.
+
+**Open:** Stefan didn't see a mockup first; he asked for the build directly. He OKs it from the deploy preview screenshots. The header still has Posts / Check-ins / Now; a "Poke around" link there is a later call. Atkinson draws a slashed zero, which shows in dates and chess numbers.
 
 The home page now uses one font and has no header nav. Every other page still has Caveat headings over `system-ui` text, a three-link header, and a different footer. `/now/` and `/now/archive/` sit in between.
 
@@ -84,7 +87,9 @@ The home page now uses one font and has no header nav. Every other page still ha
 
 **Done when:** every page in the sitemap uses the same font, header, and footer, and pa11y and the smoke tests pass.
 
-## Phase 3 — Take the job pitch out of the copy
+## Phase 3 — Take the job pitch out of the copy (built)
+
+**Built:** new `siteDescription`, `homeDescription`, feed and `/articles/` description, `/links/` tagline ("Army veteran · Minneapolis") and description. They are drafts in Stefan's voice; he can swap any line. `/resume/`, its schema, and `resume.yaml` keep the job title. The default OG image and its alt keep "I build systems for a living and escape plans for fun." `docs/site-voice.md` cites that line as Stefan's voice, and it is still true until he quits. `humans.txt` "Developer" means who built the site, so it stays.
 
 **Build.** One copy PR. Stefan or inky supplies each new line.
 
@@ -111,7 +116,11 @@ The home page now uses one font and has no header nav. Every other page still ha
 
 **Done when:** `rg -i "servicenow developer|software developer|hiring" src/_data src/pages src/_includes src/common` returns only `/resume/` data and dated writing.
 
-## Phase 4 — The pages the paragraph opens
+## Phase 4 — The pages the paragraph opens (checked)
+
+**Checked:** each of the seven links lands on a page whose first screen answers its phrase. No copy change was needed. `/articles/` has no intro under "Posts"; the list is the answer.
+
+**Open:** the "Now" row and the sticker link stay as they are until Stefan decides.
 
 A visitor now lands on these from a phrase in a sentence, not from a list of latest items.
 
@@ -123,7 +132,9 @@ A visitor now lands on these from a phrase in a sentence, not from a list of lat
 
 **Done when:** Stefan has clicked every link in the paragraph on the live site and each landing makes sense.
 
-## Phase 5 — Clean up what the home page no longer uses
+## Phase 5 — Clean up what the home page no longer uses (built)
+
+**Built:** everything below is deleted. The check-in tile and `/now` helper tests moved to `test/checkin-tiles.test.js` with the fixture at `test/fixtures/checkin-tiles/`. With the inlined CSS set aside, the built site matched `main` except one blank line in `sitemap.xml`.
 
 Nothing here is visible to a visitor.
 
