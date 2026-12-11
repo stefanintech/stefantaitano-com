@@ -13,7 +13,7 @@ description: 'A few projects Stefan Taitano has built, including a sticker machi
   <div class="projects-grid grid">
     {% for project in projects %}
       {% if not project.draft %}
-        <article class="project-card flow">
+        <article class="project-card flow" id="{{ project.title | slugify }}">
           <div class="project-card__header flow">
             <h2 class="project-card__title">{{ project.title }}</h2>
             <div class="project-card__meta">

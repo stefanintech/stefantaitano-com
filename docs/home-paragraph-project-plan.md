@@ -62,7 +62,7 @@
 
 **Built:** Atkinson Hyperlegible Soft is the body font on every page, preloaded in both layouts, with an Arial fallback sized to its metrics. Headings and the name stay in Caveat. `next-2027/header.njk` and `footer.njk` are folded into the `rasa` ones and deleted. `/now/` and the archive now get the same Explore footer as every other page. No italic file: three lines on the site are italic, and the browser slants them.
 
-**Open:** Stefan didn't see a mockup first; he asked for the build directly. He OKs it from the deploy preview screenshots. The header still has Posts / Check-ins / Now; a "Poke around" link there is a later call. Atkinson draws a slashed zero, which shows in dates and chess numbers.
+**Open:** Stefan didn't see a mockup first; he asked for the build directly. He OKs it from the deploy preview screenshots. Follow-up (11 Dec 2026, Stefan): a "Poke around" link to `/#poke-around` replaced the Posts / Check-ins / Now header links; the sticker door goes to `/projects/#sticker-machine`; the `/now/` Work line reads "I still write software for a living." He keeps the slashed zero. Atkinson draws a slashed zero, which shows in dates and chess numbers.
 
 The home page now uses one font and has no header nav. Every other page still has Caveat headings over `system-ui` text, a three-link header, and a different footer. `/now/` and `/now/archive/` sit in between.
 

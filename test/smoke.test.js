@@ -594,6 +594,14 @@ describe('2027 home', () => {
     const chessExplore = explore(readFileSync(fileForRoute('/chess/'), 'utf8')).replaceAll(' aria-current="page"', '');
     for (const html of [now, archive]) assert.equal(explore(html), chessExplore);
     assert.equal(explore(home), undefined);
+
+    // Off the home page, the header's one link opens the home list.
+    for (const html of [now, readFileSync(fileForRoute('/chess/'), 'utf8')]) {
+      const topNav = html.match(/<header[\s\S]*?<\/header>/)[0].match(/<nav aria-label="Main">[\s\S]*?<\/nav>/)?.[0];
+      assert.deepEqual([...(topNav ?? '').matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(link => [link[1], link[2]]), [['/#poke-around', 'Poke around']]);
+    }
+    assert.ok(home.includes('id="poke-around"'), 'the header link has no target on /');
+    assert.ok(readFileSync(fileForRoute('/projects/'), 'utf8').includes('id="sticker-machine"'), 'the sticker door has no target on /projects/');
     assert.doesNotMatch(home, /<summary>More<\/summary>/);
     assert.doesNotMatch(home, /blurbs below/);
     assert.doesNotMatch(home, /placeholder copy, inky to write/);
@@ -613,7 +621,7 @@ describe('2027 home', () => {
         ['/chess/', 'chess', undefined, 'chess in my late twenties'],
         ['/bookshelf/', 'books', undefined, 'my books'],
         ['/checkins/', 'places', undefined, 'clay scenes'],
-        ['/articles/how-i-built-a-sticker-machine/', 'sticker', undefined, 'a sticker machine'],
+        ['/projects/#sticker-machine', 'sticker', undefined, 'a sticker machine'],
         ['/articles/', 'writing', undefined, 'write things down'],
         ['https://buttondown.com/stefantaitano', 'letter', ' rel="noopener"', 'a letter'],
         ['/now/', 'now', undefined, 'up to now']
@@ -629,7 +637,7 @@ describe('2027 home', () => {
     assert.deepEqual(peekKeys, doorKeys);
 
     // Under it, one closed disclosure with the rest of the site, then the Lichess card.
-    const more = home.match(/<details class="home-more">[\s\S]*?<\/details>/);
+    const more = home.match(/<details id="poke-around" class="home-more">[\s\S]*?<\/details>/);
     assert.ok(more, 'home has no "Poke around" disclosure');
     assert.doesNotMatch(more[0], /<details[^>]*\sopen/);
     assert.match(more[0], /<summary>[\s\S]*?<span class="home-more__closed">Poke around<\/span>\s*<span class="home-more__open">Close<\/span>\s*<\/summary>/);
@@ -685,18 +693,13 @@ describe('2027 home', () => {
     assert.doesNotMatch(readFileSync(path.join(ROOT, 'src/_layouts/next-2027.njk'), 'utf8'), /next-2027-board/);
     const homeHeader = home.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0];
     assert.doesNotMatch(homeHeader, /<nav\b/);
-    const nowHeader = now.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0];
-    assert.deepEqual(
-      [...nowHeader.matchAll(/href="([^"]+)"[^>]*>(Posts|Check-ins|Now)<\/a>/g)].map(link => link[1]),
-      ['/articles/', '/checkins/', '/now/']
-    );
 
     assert.doesNotMatch(now, /placeholder copy, inky to write/);
     assert.doesNotMatch(now, /The move|Placeholder\./);
     for (const heading of ['Work', 'Learning', 'Lifting', 'Building', 'Playing']) {
       assert.match(now, new RegExp(`<h2\\b[^>]*>${heading}</h2>`));
     }
-    assert.match(now, /Writing software for a living\./);
+    assert.match(now, /I still write software for a living\./);
     assert.match(now, /I(?:'|&#39;)m 23% through the Ruby course in The Odin Project(?:'|&#39;)s Full Stack Ruby on Rails path\./);
     assert.match(now, /I(?:'|&#39;)m in week 4 of Obi Vincent(?:'|&#39;)s CrossLiftr\./);
     assert.match(now, /I(?:'|&#39;)m tinkering with bots and automations in Hermes\. The site bot can now record a quick video of what changed\./);

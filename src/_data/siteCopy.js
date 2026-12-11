@@ -11,7 +11,7 @@ export default {
     {key: 'chess', label: 'chess in my late twenties', url: '/chess/'},
     {key: 'books', label: 'my books', url: '/bookshelf/'},
     {key: 'places', label: 'clay scenes', url: '/checkins/'},
-    {key: 'sticker', label: 'a sticker machine', url: '/articles/how-i-built-a-sticker-machine/'},
+    {key: 'sticker', label: 'a sticker machine', url: '/projects/#sticker-machine'},
     {key: 'writing', label: 'write things down', url: '/articles/'},
     {key: 'letter', label: 'a letter', url: 'https://buttondown.com/stefantaitano'},
     {key: 'now', label: 'up to now', url: '/now/'}
