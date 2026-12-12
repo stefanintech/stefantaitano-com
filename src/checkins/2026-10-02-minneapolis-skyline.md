@@ -12,6 +12,6 @@ draft: false
 image:
   day: 2026-10-02-minneapolis-skyline-day.webp
   night: 2026-10-02-minneapolis-skyline-night.webp
-  alt: "Clay miniature of the Minneapolis skyline, featuring the blue IDS Center."
+  alt: "Clay skyline with a cream stepped tower, a tall blue tower and a round tower with a fan-shaped crown."
 ---
 Downtown waking up on the drive in.
