@@ -54,12 +54,5 @@
     <button type="button" id="dark-theme-toggle" data-theme="dark">{{ meta.themeSwitch.dark }}</button>
   </div>
 
-  {%- if showPuzzle %}
-  <div class="next-footer__end">
-    {% include "next-2027/knight-button.njk" %}
-    <p class="rasa-footer__copy">&copy; {% year %} {{ meta.siteName }}</p>
-  </div>
-  {%- else %}
   <p class="rasa-footer__copy">&copy; {% year %} {{ meta.siteName }}</p>
-  {%- endif %}
 </footer>

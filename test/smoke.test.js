@@ -8,8 +8,10 @@ import {fileURLToPath} from 'node:url';
 import {assertAltText} from './checks/alt-text.js';
 import {futureCheckinLeaks, readCheckinEntries} from './checks/checkin-privacy.js';
 import yaml from 'js-yaml';
+import {parseFragment} from 'parse5';
 // The crew data and vendor checks need no build, but run with npm run smoke.
 import './crew.test.js';
+import './checks/home-preview.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -657,12 +659,28 @@ describe('2027 home', () => {
     );
     assert.equal([...para[1].matchAll(/<a\b/g)].length, 7, 'paragraph has a link the test does not know');
 
-    // Peeks are decorative, and every door that has one is a door in the paragraph.
-    const peeks = home.match(/<div\b(?=[^>]*\saria-hidden="true")[^>]*\sclass="home-peeks"/);
-    assert.ok(peeks, 'peeks are not hidden from assistive tech');
-    const doorKeys = [...para[1].matchAll(/data-door="([a-z]+)"/g)].map(match => match[1]);
-    const peekKeys = [...home.matchAll(/<div data-peek="([a-z]+)" class="home-peek">/g)].map(match => match[1]);
-    assert.deepEqual(peekKeys, doorKeys);
+    const reveals = [...home.matchAll(/<div\b([^>]*\bdata-reveal="([a-z]+)"[^>]*)>([\s\S]*?)<\/div>/g)];
+    assert.deepEqual(reveals.map(match => match[2]), ['chess', 'books', 'places', 'sticker', 'letter']);
+    for (const [, attrs, key, art] of reveals) {
+      assert.doesNotMatch(art, /<(?:a|button|input|select|textarea)\b|\btabindex=/);
+      if (key !== 'places') assert.match(attrs, /aria-hidden="true"/);
+    }
+    const [, sceneAttrs, , scene] = reveals[2];
+    assert.doesNotMatch(sceneAttrs, /aria-hidden|\bhidden\b/);
+    const arboretum = yaml.load(
+      readFileSync(path.join(ROOT, 'src/checkins/2026-11-27-minnesota-landscape-arboretum.md'), 'utf8').split('---')[1]
+    );
+    const sceneImages = [...scene.matchAll(/<img\b[^>]*>/g)].map(match => match[0]);
+    assert.equal(sceneImages.length, 2);
+    for (const [index, variant] of ['day', 'night'].entries()) {
+      const img = sceneImages[index];
+      assert.ok(img.includes(`data-variant="${variant}"`));
+      assert.equal(parseFragment(img).childNodes[0].attrs.find(attr => attr.name === 'alt')?.value, arboretum.image.alt);
+      assert.match(img, /\bsrc="\/img\//);
+      assert.match(img, /\bwidth="[1-9]\d*"/);
+      assert.match(img, /\bheight="[1-9]\d*"/);
+    }
+    assert.match(home, /src="\/assets\/scripts\/components\/home-reveals\.js"/);
 
     // Under it, one closed disclosure with the rest of the site, then the Lichess card.
     const more = home.match(/<details id="poke-around" class="home-more">[\s\S]*?<\/details>/);
@@ -814,6 +832,11 @@ describe('2027 home', () => {
     assert.ok(card[0].includes(chess.result), 'Lichess card has no result');
     assert.ok(card[0].includes(chess.white) && card[0].includes(chess.black));
     assert.equal([...card[0].matchAll(/class="chess-sq /g)].length, 64);
+    const chessReveal = home.match(/<div\b[^>]*data-reveal="chess"[^>]*>([\s\S]*?)<\/div>/);
+    const cardGrid = card[0].match(/<span\b[^>]*class="chess-grid chess-grid--mini"[\s\S]*?(?=<span class="next-lichess__copy")/);
+    assert.ok(chessReveal && cardGrid, 'expected the chess board in the reveal and card');
+    const normalizeGrid = html => html.trim().replace(/>\s+</g, '><');
+    assert.equal(normalizeGrid(chessReveal[1]), normalizeGrid(cardGrid[0]));
     const cardCss = readFileSync(path.join(ROOT, 'src/assets/css/rasa/next-2027.css'), 'utf8');
     assert.match(cardCss, /\.next-lichess \{[^}]*grid-template-columns:\s*7\.25rem/);
     assert.match(cardCss, /\.chess-grid \{[^}]*width:\s*7\.25rem/);
@@ -828,7 +851,7 @@ describe('2027 home', () => {
     assert.match(dialog[0], new RegExp(`data-to="${chess.puzzle.to}"`));
 
     const knights = [...home.matchAll(/<button\b[^>]*>/g)].map(match => match[0]).filter(tag => tag.includes('data-puzzle-open'));
-    assert.equal(knights.length, 2);
+    assert.equal(knights.length, 1);
     for (const tag of knights) assert.match(tag, /aria-label="Open the puzzle"/);
     const knightRule = home.match(/(?:^|})(\.next-knight)\{([^}]+)\}/);
     assert.ok(knightRule, 'preview home is missing the knight button rule');
@@ -840,7 +863,7 @@ describe('2027 home', () => {
     const cardAt = home.indexOf('class="next-lichess"');
     assert.ok(helloAt > -1 && helloAt < firstKnight && firstKnight < cardAt, 'knight is not between the paragraph and the Lichess card');
 
-    assert.match(home, /src="\/assets\/scripts\/components\/next-2027-puzzle\.js"/);
+    assert.match(home, /src="\/assets\/scripts\/components\/next-2027-puzzle\.js\?v=2"/);
     const nowBody = now.slice(now.indexOf('<body'));
     assert.doesNotMatch(nowBody, /class="next-lichess"|data-puzzle-open|next-2027-puzzle\.js|<dialog\b/);
     const scriptPages = htmlFiles()
