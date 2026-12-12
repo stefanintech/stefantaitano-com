@@ -21,6 +21,7 @@ header.rasa-header {
 }
 
 main:has(.home-hello) {
+  container: home / inline-size;
   padding-block-end: 1.75rem;
 }
 
@@ -139,24 +140,62 @@ h1.rasa-header__name {
 }
 
 .home-poke {
-  position: relative;
   margin-block-start: 1rem;
 
-  /* The knight sits at the right end of the button's row. */
   & > .next-knight {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: 0;
-    grid-template-columns: 44px auto;
-    width: auto;
+    grid-template-columns: max(44px, 1.75rem) minmax(0, auto);
+    width: fit-content;
+    max-width: 100%;
+    height: auto;
+    min-height: max(44px, 1.75rem);
     margin: 0;
+    margin-block-end: 0.25rem;
+    margin-inline-start: auto;
     padding-inline-end: 0.25rem;
     font: inherit;
     font-size: 0.9375rem;
+    overflow-wrap: anywhere;
     cursor: pointer;
 
     &::before {
-      inset-inline: calc((44px - 1.75rem) / 2) auto;
+      inset-inline: max(0px, calc((44px - 1.75rem) / 2)) auto;
+    }
+  }
+}
+
+@supports (grid-template-rows: subgrid) and selector(details::details-content) {
+  @container home (inline-size >= 19rem) {
+    .home-poke {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto auto;
+
+      & > .next-knight {
+        grid-area: 1 / 2;
+        align-self: start;
+        z-index: 1;
+        margin: 0;
+      }
+
+      /* Share the first row with the knight and give the disclosure panel the full column. */
+      & > .home-more {
+        display: grid;
+        grid-area: 1 / 1 / 3 / -1;
+        grid-template: subgrid / subgrid;
+
+        & > summary {
+          grid-area: 1 / 1;
+          place-self: start;
+        }
+
+        &::details-content {
+          grid-area: 2 / 1 / 3 / -1;
+        }
+      }
+
+      & > .home-latest {
+        grid-area: 3 / 1 / 4 / -1;
+      }
     }
   }
 }

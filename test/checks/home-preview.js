@@ -54,15 +54,15 @@ it('verifies desktop artwork and the named puzzle in the browser', {skip: !previ
     const to = `[data-square="${move.to}"]`;
     const square = selector => page.$eval(selector, el => ({
       label: el.getAttribute('aria-label'),
-      piece: el.dataset.piece,
-      color: el.dataset.color,
+      piece: el.getAttribute('data-piece'),
+      color: el.getAttribute('data-color'),
       svgCount: el.querySelectorAll('svg').length
     }));
     const originalFrom = await square(from);
     const originalTo = await square(to);
     const assertSolved = async () => {
       assert.deepEqual(await square(from), {
-        label: `${move.from}, empty`, piece: undefined, color: undefined, svgCount: 0
+        label: `${move.from}, empty`, piece: null, color: null, svgCount: 0
       });
       assert.deepEqual(await square(to), {
         ...originalFrom, label: `${move.to}${originalFrom.label.slice(move.from.length)}`
@@ -111,11 +111,112 @@ it('verifies desktop artwork and the named puzzle in the browser', {skip: !previ
   }
 });
 
-it('keeps art out of the resting layout and toggles the latest article with native details without JavaScript', {skip: !preview}, async () => {
+it('keeps home controls operable with touch, keyboard, and native details without JavaScript', {skip: !preview}, async () => {
   const {default: puppeteer} = await import('puppeteer');
   const browser = await puppeteer.launch({headless: 'shell'});
   try {
     const page = await browser.newPage();
+    const puzzle = '[data-puzzle-open]';
+    const summary = '#poke-around > summary';
+    const latestVisible = () => page.$eval('.home-latest a', el => el.getClientRects().length > 0);
+    const disclosureOpen = () => page.$eval('#poke-around', el => el.open);
+    const puzzleOpen = () => page.$eval('[data-puzzle-dialog]', el => el.open);
+    const measure = () => page.evaluate((puzzle, summary) => {
+      const button = document.querySelector(puzzle).getBoundingClientRect();
+      const toggle = document.querySelector(summary).getBoundingClientRect();
+      const left = Math.max(button.left, toggle.left);
+      const right = Math.min(button.right, toggle.right);
+      const top = Math.max(button.top, toggle.top);
+      const bottom = Math.min(button.bottom, toggle.bottom);
+      return {
+        button: button.toJSON(),
+        toggle: toggle.toJSON(),
+        overlap: right > left && bottom > top ? {
+          width: right - left, height: bottom - top, x: (left + right) / 2, y: (top + bottom) / 2
+        } : null,
+        viewport: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth
+      };
+    }, puzzle, summary);
+    const hit = (selector, x, y) => page.evaluate((selector, x, y) =>
+      Boolean(document.elementFromPoint(x, y)?.closest(selector)), selector, x, y
+    );
+    const focused = selector => page.$eval(':focus', (el, selector) => el.matches(selector), selector);
+    const closePuzzle = async () => {
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(selector => document.activeElement.matches(selector), {}, puzzle);
+      assert.equal(await puzzleOpen(), false);
+    };
+    const assertDisclosure = async open => {
+      assert.equal(await disclosureOpen(), open);
+      assert.equal(await latestVisible(), !open);
+    };
+    const failures = [];
+
+    await page.emulateMediaFeatures([{name: 'prefers-reduced-motion', value: 'reduce'}]);
+    for (const width of [320, 390]) {
+      for (const fontScale of [1, 2]) {
+        const size = `${width}px at ${fontScale}×`;
+        await page.setViewport({width, height: 750, isMobile: true, hasTouch: true});
+        await page.goto(preview);
+        await page.evaluate(async scale => {
+          const root = document.documentElement;
+          root.style.fontSize = `${parseFloat(getComputedStyle(root).fontSize) * scale}px`;
+          await document.fonts.ready;
+          document.querySelector('.home-poke').scrollIntoView({block: 'center'});
+        }, fontScale);
+
+        const closed = await measure();
+        if (closed.overlap) {
+          const {x, y} = closed.overlap;
+          const hitsPuzzle = await hit(puzzle, x, y);
+          await page.touchscreen.tap(x, y);
+          failures.push({size, overlap: closed.overlap, hitsPuzzle,
+            puzzleOpen: await puzzleOpen(), disclosureOpen: await disclosureOpen()});
+          continue;
+        }
+        assert.equal(closed.viewport, width, size);
+        assert.equal(closed.scrollWidth, width, size);
+        await assertDisclosure(false);
+
+        for (const edge of ['left', 'right']) {
+          for (const [selector, rect] of [[puzzle, 'button'], [summary, 'toggle']]) {
+            await page.$eval(selector, el => el.scrollIntoView({block: 'center'}));
+            const bounds = (await measure())[rect];
+            const x = bounds[edge] + (edge === 'left' ? 6 : -6);
+            const y = bounds.top + bounds.height / 2;
+            assert.ok(await hit(selector, x, y), `${size}: ${selector} ${edge} edge`);
+            await page.touchscreen.tap(x, y);
+            assert.equal(await puzzleOpen(), selector === puzzle);
+            await assertDisclosure(selector === summary);
+            if (selector === puzzle) {
+              await closePuzzle();
+            } else {
+              const opened = await measure();
+              assert.equal(opened.overlap, null, size);
+              assert.equal(opened.scrollWidth, width, size);
+              await page.tap(summary);
+              await assertDisclosure(false);
+            }
+          }
+        }
+
+        await page.focus('.home-para a:last-of-type');
+        await page.keyboard.press('Tab');
+        assert.ok(await focused(puzzle), size);
+        await page.keyboard.press('Enter');
+        assert.equal(await puzzleOpen(), true);
+        await closePuzzle();
+        await page.keyboard.press('Tab');
+        assert.ok(await focused(summary), size);
+        await page.keyboard.press('Space');
+        await assertDisclosure(true);
+        await page.keyboard.press('Enter');
+        await assertDisclosure(false);
+      }
+    }
+    assert.deepEqual(failures, [], 'home controls overlap at the measured intersection');
+
     await page.setJavaScriptEnabled(false);
     await page.emulateMediaFeatures([{name: 'prefers-color-scheme', value: 'dark'}]);
     for (const viewport of [
@@ -132,18 +233,14 @@ it('keeps art out of the resting layout and toggles the latest article with nati
         el.getBoundingClientRect().bottom - el.querySelector('.home-para').getBoundingClientRect().bottom
       ), 0, 'art must not leave space beneath the paragraph');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
-      const summary = '#poke-around > summary';
       assert.equal(await page.$eval(summary, el =>
         Number(getComputedStyle(el).fontWeight) > Number(getComputedStyle(document.querySelector('.rasa-footer')).fontWeight)
       ), true);
-      const visible = () => page.$eval('.home-latest a', el => el.getClientRects().length > 0);
-      assert.equal(await page.$eval('#poke-around', el => el.open), false);
-      assert.equal(await visible(), true);
+      await assertDisclosure(false);
       await page.click(summary);
-      assert.equal(await page.$eval('#poke-around', el => el.open), true);
-      assert.equal(await visible(), false);
+      await assertDisclosure(true);
       await page.click(summary);
-      assert.equal(await visible(), true);
+      await assertDisclosure(false);
     }
   } finally {
     await browser.close();
