@@ -1,0 +1,7 @@
+<span class="chess-grid chess-grid--mini" aria-hidden="true">
+  {% for sq in next2027Chess.final.squares %}
+    <span class="chess-sq chess-sq--{{ sq.shade }}">
+      {% if sq.piece %}{% include "next-2027/piece.njk" %}{% endif %}
+    </span>
+  {% endfor %}
+</span>

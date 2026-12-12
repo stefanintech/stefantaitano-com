@@ -1,7 +1,6 @@
 ---
 permalink: /index.html
 title: Stefan Taitano
-showPuzzle: true
 redirectFrom:
   - /next-2027/
 ---
@@ -20,18 +19,10 @@ redirectFrom:
   {%- endif %}
 {%- endfor %}
 
-{%- set stickerUrl = false %}
-{%- for door in siteCopy.homeDoors %}
-  {%- if door.key == 'sticker' %}{% set stickerUrl = door.url %}{% endif %}
-{%- endfor %}
-{%- set sticker = false %}
-{%- for project in projects %}
-  {%- if not project.draft and ('/projects/#' + (project.title | slugify)) == stickerUrl %}{% set sticker = project %}{% endif %}
-{%- endfor %}
-{%- set postCount = 0 %}
-{%- for item in collections.allPosts %}
-  {%- if not item.data.draft and item.url %}
-    {%- set postCount = postCount + 1 %}
+{%- set arboretum = false %}
+{%- for item in collections.checkins %}
+  {%- if item.inputPath.endsWith('/2026-11-27-minnesota-landscape-arboretum.md') %}
+    {%- set arboretum = item %}
   {%- endif %}
 {%- endfor %}
 {%- set talk = collections.allTalks | first %}
@@ -49,30 +40,7 @@ redirectFrom:
 <div class="home-hello">
   <p class="home-para">{{ siteCopy.homeParagraph | fillDoors(siteCopy.homeDoors) | safe }}</p>
 
-  {#- What a door leads to, shown beside the paragraph on hover or focus where there is room.
-      Decorative: the same lines are in the list under the button. -#}
-  <div class="home-peeks" aria-hidden="true">
-    <div class="home-peek" data-peek="chess"><b>Chess</b><span>{{ siteCopy.homeRoomChess }}</span></div>
-    <div class="home-peek" data-peek="books"><b>Bookshelf</b><span>{{ siteCopy.homeRoomBooks }}</span></div>
-    {%- if checkin %}
-    <div class="home-peek" data-peek="places">
-      {%- set figureSizes = "10rem" %}
-      {% include "partials/checkin-figure.njk" %}
-      <b>{% if checkin.data.precision == 'place' %}{{ checkin.data.place }}{% else %}{{ checkin.data.city }}{% endif %}</b>
-      <span>The newest of {{ collections.checkins.length }} places</span>
-    </div>
-    {%- endif %}
-    {%- if sticker %}
-    <div class="home-peek" data-peek="sticker"><b>{{ sticker.title }}</b><span>{{ sticker.status }}, {{ sticker.date }}</span></div>
-    {%- endif %}
-    {%- if post %}
-    <div class="home-peek" data-peek="writing"><b>Writing</b><span>{{ postCount }} posts. Latest: {{ post.data.title }}</span></div>
-    {%- endif %}
-    <div class="home-peek" data-peek="letter"><b>Field Notes</b><span>{{ siteCopy.homeRoomLetter }}</span></div>
-    {%- if nowLine %}
-    <div class="home-peek" data-peek="now"><b>Now</b><span>{{ nowLine }}</span></div>
-    {%- endif %}
-  </div>
+  {% include "next-2027/home-reveals.njk" %}
 </div>
 
 <div class="home-poke">
@@ -123,6 +91,7 @@ redirectFrom:
 
 {% include "next-2027/puzzle-dialog.njk" %}
 
-<script src="/assets/scripts/components/next-2027-puzzle.js" defer></script>
+<script src="/assets/scripts/components/home-reveals.js" type="module"></script>
+<script src="/assets/scripts/components/next-2027-puzzle.js?v=2" defer></script>
 
 {% css "rasa" %}{% include "css/rasa-home.css" %}{% endcss %}

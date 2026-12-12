@@ -57,9 +57,17 @@ if (dialog && opener && board && form && feedback && wrong && right && more && c
     const toCell = board.querySelector(`[data-square="${answerTo}"]`);
     const piece = fromCell && fromCell.querySelector('svg');
     if (piece && toCell) {
+      clearSelection();
       const captured = toCell.querySelector('svg');
       if (captured) captured.remove();
       toCell.append(piece);
+      toCell.dataset.piece = fromCell.dataset.piece;
+      toCell.dataset.color = fromCell.dataset.color;
+      const pieceName = fromCell.getAttribute('aria-label').slice(answerFrom.length + 2);
+      toCell.setAttribute('aria-label', `${answerTo}, ${pieceName}`);
+      delete fromCell.dataset.piece;
+      delete fromCell.dataset.color;
+      fromCell.setAttribute('aria-label', `${answerFrom}, empty`);
     }
   };
 
