@@ -23,10 +23,10 @@ function reveal(key, source) {
 
 for (const link of document.querySelectorAll('.home-para [data-door]')) {
   link.addEventListener('pointerenter', event => {
-    if (event.pointerType !== 'touch') reveal(link.dataset.door, 'pointer');
+    if (event.pointerType !== 'touch') reveal(link.dataset.door, event.pointerId);
   });
-  link.addEventListener('pointerleave', () => {
-    if (input === 'pointer' && active === art.get(link.dataset.door)) clear();
+  link.addEventListener('pointerleave', event => {
+    if (input === event.pointerId && active === art.get(link.dataset.door)) clear();
   });
   link.addEventListener('focus', () => {
     if (link.matches(':focus-visible')) reveal(link.dataset.door, 'keyboard');

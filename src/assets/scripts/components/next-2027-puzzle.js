@@ -18,6 +18,7 @@ if (dialog && opener && board && form && feedback && wrong && right && more && c
   const initialBoard = board.innerHTML;
   let returnTo = opener;
   let selected = null;
+  let solved = false;
 
   const cells = () => [...board.querySelectorAll('[data-square]')];
 
@@ -53,11 +54,12 @@ if (dialog && opener && board && form && feedback && wrong && right && more && c
     right.hidden = !ok;
     more.hidden = !ok;
     if (!ok) return;
+    solved = true;
+    clearSelection();
     const fromCell = board.querySelector(`[data-square="${answerFrom}"]`);
     const toCell = board.querySelector(`[data-square="${answerTo}"]`);
     const piece = fromCell && fromCell.querySelector('svg');
     if (piece && toCell) {
-      clearSelection();
       const captured = toCell.querySelector('svg');
       if (captured) captured.remove();
       toCell.append(piece);
@@ -72,10 +74,12 @@ if (dialog && opener && board && form && feedback && wrong && right && more && c
   };
 
   const grade = (fromSq, toSq) => {
+    if (solved) return;
     showResult(fromSq === answerFrom && toSq === answerTo);
   };
 
   const choose = cell => {
+    if (solved) return;
     if (!selected) {
       if (cell.dataset.color !== side || !cell.dataset.piece) return;
       selected = cell;
@@ -93,6 +97,7 @@ if (dialog && opener && board && form && feedback && wrong && right && more && c
   };
 
   const reset = () => {
+    solved = false;
     board.innerHTML = initialBoard;
     clearSelection();
     wrong.hidden = true;
