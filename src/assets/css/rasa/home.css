@@ -20,6 +20,16 @@ header.rasa-header {
   border-block-end: 0;
 }
 
+main:has(.home-hello) {
+  padding-block-end: 1.75rem;
+}
+
+.rasa-footer {
+  gap: 0.5rem;
+  padding-block: 0.8rem 1.25rem;
+  text-align: start;
+}
+
 .rasa-footer a {
   color: inherit;
 }
@@ -56,71 +66,87 @@ h1.rasa-header__name {
   }
 }
 
-/* One peek at a time, in the gutter to the right of the paragraph. Only where
-   there is a gutter and a pointer that can hover. display: none keeps the
-   check-in image from loading until its link is pointed at. */
-.home-peek {
+.home-reveal {
   display: none;
+  pointer-events: none;
+
+  & > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
 }
 
-@media (min-width: 68rem) and (hover: hover) {
-  .home-peek {
+.home-reveal--scene {
+  display: block;
+  width: min(100%, 9.875rem);
+  margin-block-start: 1rem;
+
+  & .checkin-figure {
+    margin: 0;
+  }
+
+  & picture {
+    display: block;
+  }
+
+  & .checkin-figure__img {
+    width: 100%;
+    height: auto;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .home-reveal--scene .checkin-figure__img[data-variant='day'] {
+    display: none;
+  }
+
+  :root:not([data-theme]) .home-reveal--scene .checkin-figure__img[data-variant='night'] {
+    display: block;
+  }
+}
+
+@media (min-width: 68rem) and (hover: hover) and (pointer: fine) {
+  .home-reveal {
+    display: none;
     position: absolute;
     inset-block-start: 50%;
-    inset-inline-start: calc(100% + 2rem);
-    width: 10.5rem;
-    padding: 0.5rem 0.5rem 0.6rem;
-    border: 1px solid var(--rule);
-    border-radius: 0.85rem;
-    background: var(--card);
-    box-shadow: 0 1rem 2rem -1rem rgb(25 21 14 / 0.4);
-    font-size: 0.875rem;
-    line-height: 1.3;
+    inset-inline-start: calc(100% + 1.75rem);
+    width: 10.25rem;
+    margin: 0;
     translate: 0 -50%;
-    rotate: 1.5deg;
-
-    & b {
-      display: block;
-    }
-
-    & span {
-      color: var(--muted);
-      font-size: 0.8125rem;
-    }
-
-    & .checkin-figure {
-      margin: 0 0 0.5rem;
-    }
-
-    & .checkin-figure__img {
-      width: 100%;
-      aspect-ratio: 3 / 2;
-      object-fit: cover;
-      border-radius: 0.5rem;
-    }
   }
 
-  .home-hello:has([data-door='chess']:is(:hover, :focus-visible)) [data-peek='chess'],
-  .home-hello:has([data-door='books']:is(:hover, :focus-visible)) [data-peek='books'],
-  .home-hello:has([data-door='places']:is(:hover, :focus-visible)) [data-peek='places'],
-  .home-hello:has([data-door='sticker']:is(:hover, :focus-visible)) [data-peek='sticker'],
-  .home-hello:has([data-door='writing']:is(:hover, :focus-visible)) [data-peek='writing'],
-  .home-hello:has([data-door='letter']:is(:hover, :focus-visible)) [data-peek='letter'],
-  .home-hello:has([data-door='now']:is(:hover, :focus-visible)) [data-peek='now'] {
+  .home-reveal[data-revealed] {
     display: block;
-    animation: home-peek-in 0.18s ease-out;
+    animation: home-reveal-in 0.18s ease-out;
+  }
+
+  .home-reveal .chess-grid {
+    --sq-light: #e2cfab;
+    --sq-dark: #a98769;
+    width: 84%;
+    margin-inline: auto;
+    overflow: visible;
+    border-radius: 0;
+    outline: 1px solid #8b7257;
+    rotate: -5deg;
+  }
+
+  .home-hello + .home-poke {
+    margin-block-start: 2.5rem;
   }
 }
 
-@keyframes home-peek-in {
+@keyframes home-reveal-in {
   from {
-    opacity: 0;
+    translate: 0 calc(-50% + 2px);
   }
 }
 
 .home-poke {
   position: relative;
-  margin-block-start: 2.5rem;
+  margin-block-start: 1rem;
 
   /* The knight sits at the right end of the button's row. */
   & > .next-knight {
@@ -190,17 +216,11 @@ h1.rasa-header__name {
   & svg {
     width: 1.125rem;
     height: 1.125rem;
-    /* Three bobs to catch the eye, then it rests. */
-    animation: home-bob 2.4s ease-in-out 3;
   }
 }
 
 .home-more[open] .home-more__arrow {
   rotate: 180deg;
-
-  & svg {
-    animation: none;
-  }
 }
 
 .home-more__open,
@@ -210,17 +230,6 @@ h1.rasa-header__name {
 
 .home-more[open] .home-more__open {
   display: inline;
-}
-
-@keyframes home-bob {
-  0%,
-  100% {
-    translate: 0 -2px;
-  }
-
-  50% {
-    translate: 0 3px;
-  }
 }
 
 .home-more__panel {
@@ -274,8 +283,7 @@ h1.rasa-header__name {
 
 @media (prefers-reduced-motion: reduce) {
   .home-more__arrow,
-  .home-more__arrow svg,
-  .home-peek {
+  .home-reveal[data-revealed] {
     animation: none;
     transition: none;
   }
