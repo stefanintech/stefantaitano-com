@@ -1,10 +1,10 @@
-// Featured-game card and puzzle for the /next-2027/ home mockup.
+// Featured-game board for the homepage preview and Lichess card.
 // The position is computed at build from the study chapter PGN.
 // If that fetch fails, the committed snapshot is used so the build still finishes.
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {boardSquares, buildFeatured, kingSquare} from './chessSan.js';
+import {boardSquares, buildFeatured} from './chessSan.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const study = JSON.parse(readFileSync(path.join(dir, 'study.json'), 'utf8'));
@@ -18,7 +18,6 @@ function resultWords(result) {
 }
 
 function present(raw, source) {
-  const side = raw.puzzle.fen.split(' ')[1] === 'w' ? 'w' : 'b';
   return {
     source,
     white: raw.white,
@@ -28,16 +27,6 @@ function present(raw, source) {
     final: {
       fen: raw.finalFen,
       squares: boardSquares(raw.finalFen, 'white')
-    },
-    puzzle: {
-      ply: raw.puzzle.ply,
-      from: raw.puzzle.from,
-      to: raw.puzzle.to,
-      side,
-      text: raw.puzzle.text,
-      accept: raw.puzzle.accept.join(' '),
-      cursor: kingSquare(raw.puzzle.fen),
-      squares: boardSquares(raw.puzzle.fen, side === 'b' ? 'black' : 'white')
     }
   };
 }

@@ -845,7 +845,7 @@ describe('2027 home', () => {
     assert.deepEqual(hits, []);
   });
 
-  it('shows a Lichess card and a hidden puzzle on the home page only', () => {
+  it('preserves the Lichess card and leaves the homepage puzzle out of the build', () => {
     const home = readFileSync(fileForRoute('/'), 'utf8');
     const now = readFileSync(fileForRoute('/now/'), 'utf8');
     const chess = JSON.parse(readFileSync(path.join(ROOT, 'src/_data/next2027ChessSnapshot.json'), 'utf8'));
@@ -867,34 +867,16 @@ describe('2027 home', () => {
     assert.match(cardCss, /\.next-lichess__players,\s*\.next-lichess__result \{[^}]*font-size:\s*1\.5rem/);
     assert.doesNotMatch(cardCss, /8\.5rem|font-size:\s*1\.75rem/);
 
-    const dialog = home.match(/<dialog\b[\s\S]*?<\/dialog>/);
-    assert.ok(dialog, 'preview home has no puzzle dialog');
-    assert.match(dialog[0], /role="dialog"/);
-    assert.ok(dialog[0].includes(chess.puzzle.text), 'dialog is missing the text position');
-    assert.match(dialog[0], new RegExp(`data-from="${chess.puzzle.from}"`));
-    assert.match(dialog[0], new RegExp(`data-to="${chess.puzzle.to}"`));
-
-    const knights = [...home.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].map(match => match[0]).filter(tag => tag.includes('data-puzzle-open'));
-    assert.equal(knights.length, 1);
-    assert.match(knights[0], /aria-label="Try a puzzle"/);
-    assert.match(knights[0], />Try a puzzle<\/span>/);
-    const knightRule = home.match(/(?:^|})(\.next-knight)\{([^}]+)\}/);
-    assert.ok(knightRule, 'preview home is missing the knight button rule');
-    for (const prop of ['width', 'height', 'min-width', 'min-height']) {
-      assert.match(knightRule[2], new RegExp(`(?:^|;)${prop}:44px(?:;|$)`), `knight ${prop} is under 44px`);
-    }
-    const helloAt = home.indexOf('<p class="home-para">');
-    const firstKnight = home.indexOf('data-puzzle-open');
-    const cardAt = home.indexOf('class="next-lichess"');
-    assert.ok(helloAt > -1 && helloAt < firstKnight && firstKnight < cardAt, 'knight is not between the paragraph and the Lichess card');
-
-    assert.match(home, /src="\/assets\/scripts\/components\/next-2027-puzzle\.js\?v=2"/);
+    const puzzleMarkup = home.match(/<dialog\b|role="dialog"|data-puzzle-[\w-]+|next-puzzle[\w-]*|next-knight|Try a puzzle|chess-grid--play|next-2027-puzzle\.js/g);
+    assert.deepEqual([...new Set(puzzleMarkup)], [], 'home contains puzzle markup, styles or script');
+    assert.match(home, /<div class="home-poke">\s*<details id="poke-around" class="home-more">/);
+    assert.equal(isFile(path.join(DIST, 'assets/scripts/components/next-2027-puzzle.js')), false);
     const nowBody = now.slice(now.indexOf('<body'));
     assert.doesNotMatch(nowBody, /class="next-lichess"|data-puzzle-open|next-2027-puzzle\.js|<dialog\b/);
     const scriptPages = htmlFiles()
       .filter(file => readFileSync(file, 'utf8').includes('next-2027-puzzle.js'))
       .map(urlForFile);
-    assert.deepEqual(scriptPages, ['/']);
+    assert.deepEqual(scriptPages, []);
     assert.doesNotMatch(readFileSync(fileForRoute('/ai/'), 'utf8'), /class="next-hello"|class="next-lichess"/);
   });
 });

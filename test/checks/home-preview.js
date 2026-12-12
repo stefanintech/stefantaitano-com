@@ -5,13 +5,37 @@ import {it} from 'node:test';
 
 const preview = process.env.HOME_PREVIEW_URL;
 
-it('verifies desktop artwork and the named puzzle in the browser', {skip: !preview}, async () => {
+async function assertNoPuzzle(page) {
+  assert.equal(await page.$('dialog, [role="dialog"], .next-knight, [data-puzzle-open], script[src*="next-2027-puzzle"]'), null);
+  assert.equal(await page.$('::-p-aria([name="Try a puzzle"])'), null);
+}
+
+async function assertDisclosureLayout(page) {
+  const layout = await page.$eval('.home-hello', intro => {
+    const paragraph = intro.querySelector('.home-para').getBoundingClientRect();
+    const wrapper = intro.nextElementSibling;
+    const summary = wrapper.querySelector('#poke-around > summary');
+    return {
+      first: wrapper.firstElementChild === summary.parentElement,
+      gap: summary.getBoundingClientRect().top - paragraph.bottom,
+      spacing: parseFloat(getComputedStyle(wrapper).marginBlockStart),
+      alignment: summary.querySelector('.home-more__arrow').getBoundingClientRect().left - paragraph.left
+    };
+  });
+  assert.equal(layout.first, true);
+  assert.ok(Math.abs(layout.gap - layout.spacing) < 1, 'disclosure uses the letter spacing');
+  assert.ok(Math.abs(layout.alignment) < 1, 'disclosure aligns with the paragraph');
+}
+
+it('verifies desktop artwork and the standalone disclosure in the browser', {skip: !preview}, async () => {
   const {default: puppeteer} = await import('puppeteer');
   const browser = await puppeteer.launch({headless: 'shell'});
   try {
     const page = await browser.newPage();
     await page.setViewport({width: 1440, height: 900});
     await page.goto(preview);
+    await assertNoPuzzle(page);
+    await assertDisclosureLayout(page);
     const door = key => `.home-para [data-door="${key}"]`;
     const visibleArt = () => page.$$eval('.home-reveal', nodes =>
       nodes.filter(node => getComputedStyle(node).display !== 'none').map(node => node.dataset.reveal)
@@ -44,48 +68,11 @@ it('verifies desktop artwork and the named puzzle in the browser', {skip: !previ
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     assert.deepEqual(await visibleArt(), []);
 
-    const opener = await page.$('::-p-aria([name="Try a puzzle"][role="button"])');
-    assert.ok(opener, 'the puzzle button must be named Try a puzzle');
-    assert.equal(await opener.evaluate(el => el.innerText.trim()), 'Try a puzzle');
-    await opener.click();
-    const dialog = '[data-puzzle-dialog]';
-    const move = await page.$eval(dialog, el => ({...el.dataset}));
-    const from = `[data-square="${move.from}"]`;
-    const to = `[data-square="${move.to}"]`;
-    const square = selector => page.$eval(selector, el => ({
-      label: el.getAttribute('aria-label'),
-      piece: el.getAttribute('data-piece'),
-      color: el.getAttribute('data-color'),
-      svgCount: el.querySelectorAll('svg').length
-    }));
-    const originalFrom = await square(from);
-    const originalTo = await square(to);
-    const assertSolved = async () => {
-      assert.deepEqual(await square(from), {
-        label: `${move.from}, empty`, piece: null, color: null, svgCount: 0
-      });
-      assert.deepEqual(await square(to), {
-        ...originalFrom, label: `${move.to}${originalFrom.label.slice(move.from.length)}`
-      });
-      assert.equal(await page.$eval('[data-puzzle-right]', el => el.hidden), false);
-    };
-    await page.focus(from);
-    await page.keyboard.press('Enter');
-    await page.focus(to);
-    await page.keyboard.press('Enter');
-    await assertSolved();
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.activeElement.matches('[data-puzzle-open]'));
-    await page.click('[data-puzzle-open]');
-    assert.deepEqual(await square(from), originalFrom);
-    assert.deepEqual(await square(to), originalTo);
-    await page.type('#next-puzzle-move', 'invalid');
-    await page.keyboard.press('Enter');
-    assert.equal(await page.$eval('[data-puzzle-wrong]', el => el.hidden), false);
-    await page.type('#next-puzzle-move', move.accept.split(/\s+/)[0]);
-    await page.keyboard.press('Enter');
-    await assertSolved();
-    await page.keyboard.press('Escape');
+    assert.equal(await page.$eval(door('chess'), el => el.getAttribute('href')), '/chess/');
+    await page.focus('.home-para a:last-of-type');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.$eval(':focus', el => el.matches('#poke-around > summary')), true);
+    assert.equal(await page.$eval('#poke-around .next-lichess', el => el.getAttribute('href')), '/chess/');
 
     await page.hover(door('sticker'));
     assert.deepEqual(await visibleArt(), ['sticker']);
@@ -116,42 +103,21 @@ it('keeps home controls operable with touch, keyboard, and native details withou
   const browser = await puppeteer.launch({headless: 'shell'});
   try {
     const page = await browser.newPage();
-    const puzzle = '[data-puzzle-open]';
     const summary = '#poke-around > summary';
     const latestVisible = () => page.$eval('.home-latest a', el => el.getClientRects().length > 0);
     const disclosureOpen = () => page.$eval('#poke-around', el => el.open);
-    const puzzleOpen = () => page.$eval('[data-puzzle-dialog]', el => el.open);
-    const measure = () => page.evaluate((puzzle, summary) => {
-      const button = document.querySelector(puzzle).getBoundingClientRect();
-      const toggle = document.querySelector(summary).getBoundingClientRect();
-      const left = Math.max(button.left, toggle.left);
-      const right = Math.min(button.right, toggle.right);
-      const top = Math.max(button.top, toggle.top);
-      const bottom = Math.min(button.bottom, toggle.bottom);
-      return {
-        button: button.toJSON(),
-        toggle: toggle.toJSON(),
-        overlap: right > left && bottom > top ? {
-          width: right - left, height: bottom - top, x: (left + right) / 2, y: (top + bottom) / 2
-        } : null,
-        viewport: document.documentElement.clientWidth,
-        scrollWidth: document.documentElement.scrollWidth
-      };
-    }, puzzle, summary);
-    const hit = (selector, x, y) => page.evaluate((selector, x, y) =>
-      Boolean(document.elementFromPoint(x, y)?.closest(selector)), selector, x, y
+    const measure = () => page.$eval(summary, el => ({
+      toggle: el.getBoundingClientRect().toJSON(),
+      viewport: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth
+    }));
+    const hit = (x, y) => page.evaluate((selector, x, y) =>
+      Boolean(document.elementFromPoint(x, y)?.closest(selector)), summary, x, y
     );
-    const focused = selector => page.$eval(':focus', (el, selector) => el.matches(selector), selector);
-    const closePuzzle = async () => {
-      await page.keyboard.press('Escape');
-      await page.waitForFunction(selector => document.activeElement.matches(selector), {}, puzzle);
-      assert.equal(await puzzleOpen(), false);
-    };
     const assertDisclosure = async open => {
       assert.equal(await disclosureOpen(), open);
       assert.equal(await latestVisible(), !open);
     };
-    const failures = [];
 
     await page.emulateMediaFeatures([{name: 'prefers-reduced-motion', value: 'reduce'}]);
     for (const width of [320, 390]) {
@@ -167,55 +133,35 @@ it('keeps home controls operable with touch, keyboard, and native details withou
         }, fontScale);
 
         const closed = await measure();
-        if (closed.overlap) {
-          const {x, y} = closed.overlap;
-          const hitsPuzzle = await hit(puzzle, x, y);
-          await page.touchscreen.tap(x, y);
-          failures.push({size, overlap: closed.overlap, hitsPuzzle,
-            puzzleOpen: await puzzleOpen(), disclosureOpen: await disclosureOpen()});
-          continue;
-        }
+        await assertNoPuzzle(page);
+        await assertDisclosureLayout(page);
         assert.equal(closed.viewport, width, size);
         assert.equal(closed.scrollWidth, width, size);
+        assert.ok(closed.toggle.left >= 0 && closed.toggle.right <= width && closed.toggle.height >= 44, size);
         await assertDisclosure(false);
 
         for (const edge of ['left', 'right']) {
-          for (const [selector, rect] of [[puzzle, 'button'], [summary, 'toggle']]) {
-            await page.$eval(selector, el => el.scrollIntoView({block: 'center'}));
-            const bounds = (await measure())[rect];
-            const x = bounds[edge] + (edge === 'left' ? 6 : -6);
-            const y = bounds.top + bounds.height / 2;
-            assert.ok(await hit(selector, x, y), `${size}: ${selector} ${edge} edge`);
-            await page.touchscreen.tap(x, y);
-            assert.equal(await puzzleOpen(), selector === puzzle);
-            await assertDisclosure(selector === summary);
-            if (selector === puzzle) {
-              await closePuzzle();
-            } else {
-              const opened = await measure();
-              assert.equal(opened.overlap, null, size);
-              assert.equal(opened.scrollWidth, width, size);
-              await page.tap(summary);
-              await assertDisclosure(false);
-            }
-          }
+          await page.$eval(summary, el => el.scrollIntoView({block: 'center'}));
+          const {toggle} = await measure();
+          const x = toggle[edge] + (edge === 'left' ? 6 : -6);
+          const y = toggle.top + toggle.height / 2;
+          assert.ok(await hit(x, y), size + ': summary ' + edge + ' edge');
+          await page.touchscreen.tap(x, y);
+          await assertDisclosure(true);
+          assert.equal((await measure()).scrollWidth, width, size);
+          await page.tap(summary);
+          await assertDisclosure(false);
         }
 
         await page.focus('.home-para a:last-of-type');
         await page.keyboard.press('Tab');
-        assert.ok(await focused(puzzle), size);
-        await page.keyboard.press('Enter');
-        assert.equal(await puzzleOpen(), true);
-        await closePuzzle();
-        await page.keyboard.press('Tab');
-        assert.ok(await focused(summary), size);
+        assert.equal(await page.$eval(':focus', (el, selector) => el.matches(selector), summary), true, size);
         await page.keyboard.press('Space');
         await assertDisclosure(true);
         await page.keyboard.press('Enter');
         await assertDisclosure(false);
       }
     }
-    assert.deepEqual(failures, [], 'home controls overlap at the measured intersection');
 
     await page.setJavaScriptEnabled(false);
     await page.emulateMediaFeatures([{name: 'prefers-color-scheme', value: 'dark'}]);
@@ -226,6 +172,7 @@ it('keeps home controls operable with touch, keyboard, and native details withou
     ]) {
       await page.setViewport(viewport);
       await page.goto(preview);
+      await assertNoPuzzle(page);
       assert.deepEqual(await page.$$eval('.home-reveal', nodes =>
         nodes.filter(node => node.getClientRects().length).map(node => node.dataset.reveal)
       ), []);
