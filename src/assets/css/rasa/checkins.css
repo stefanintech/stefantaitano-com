@@ -11,6 +11,35 @@ main:has(.rasa-checkins) {
   font-size: 1.1875rem;
 }
 
+.rasa-checkins__feature {
+  max-inline-size: 44rem;
+  margin-block-end: 1rem;
+
+  & .checkin-figure {
+    margin: 0;
+  }
+
+  & picture {
+    display: contents;
+  }
+
+  & .checkin-figure__img {
+    inline-size: 100%;
+    block-size: auto;
+  }
+}
+
+.checkins-disclosure {
+  border-block-start: 1px solid var(--rule);
+
+  & > summary {
+    padding-block: 0.5rem;
+    cursor: pointer;
+    font-weight: 700;
+    scroll-margin-block-start: 2rem;
+  }
+}
+
 /* Map colours are the six tokens. The bead rim is amber on light land and gold
    on dark land (both clear 3:1); labels sit on --bg (4.5:1); 3px focus ring. */
 .checkins-map {

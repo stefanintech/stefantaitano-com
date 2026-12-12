@@ -1,7 +1,10 @@
 {#- Clay relief map of check-in cities. Set `checkinMap` from the `checkinMap` filter. Projected positions only: no coordinates, dates, or routes. Every bead links to its city in the list, which is the text alternative. Inset frames (Alaska, Hawaii) are their own outlines. -#}
 {%- if checkinMap and (checkinMap.spots.length or checkinMap.insets.length) %}
+{%- set mapLabel = "Map of cities with check-ins" %}
+<details class="checkins-disclosure">
+<summary>{{ mapLabel }}</summary>
 <figure class="checkins-map">
-  <div class="checkins-map__frame" role="group" aria-label="Map of cities with check-ins">
+  <div class="checkins-map__frame" role="group" aria-label="{{ mapLabel }}">
     <div class="checkins-map__stage">
     <div class="checkins-map__canvas" style="aspect-ratio: {{ checkinMap.width }} / {{ checkinMap.height }}">
     <svg class="checkins-map__svg" viewBox="0 0 {{ checkinMap.width }} {{ checkinMap.height }}" aria-hidden="true" focusable="false">
@@ -92,4 +95,5 @@
   <figcaption class="checkins-map__caption">{{ siteCopy.checkinsMapCaption }}</figcaption>
   {%- endif %}
 </figure>
+</details>
 {%- endif %}

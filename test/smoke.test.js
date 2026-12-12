@@ -327,6 +327,34 @@ describe('built site', () => {
     assert.match(html, /<li[^>]*class="checkins-city"/, 'check-ins page rendered no cities');
   });
 
+  it('leads with the glacier before the browsing controls and keeps its gallery tile', () => {
+    const html = readFileSync(path.join(DIST, 'checkins', 'index.html'), 'utf8');
+    const lead = html.match(/<p class="rasa-checkins__intro">[^<]*<\/p>\s*<div class="rasa-checkins__feature">\s*(<figure\b[\s\S]*?<\/figure>)\s*<\/div>/);
+    assert.ok(lead, 'expected a featured scene immediately after the Check-ins intro');
+
+    const glacierId = 'checkin-7f48143fad';
+    assert.equal(html.split(`id="${glacierId}"`).length - 1, 1);
+    const tile = html.match(new RegExp(`<li\\b[^>]*id="${glacierId}"[^>]*>([\\s\\S]*?)</li>`));
+    assert.ok(tile, 'expected the original glacier tile');
+    for (const variant of ['day', 'night']) {
+      const img = new RegExp(`<img\\b[^>]*data-variant="${variant}"[^>]*>`);
+      const featured = lead[1].match(img)?.[0];
+      const gallery = tile[1].match(img)?.[0];
+      assert.ok(featured && gallery, `expected both copies of the ${variant} glacier image`);
+      assert.equal(featured.match(/\bsrc="([^"]+)"/)?.[1], gallery.match(/\bsrc="([^"]+)"/)?.[1]);
+      assert.match(featured, /\bwidth="[1-9]\d*"/);
+      assert.match(featured, /\bheight="[1-9]\d*"/);
+      assert.match(gallery, /\bloading="lazy"/);
+    }
+
+    const afterLead = html.slice(lead.index + lead[0].length);
+    assert.match(afterLead, /^\s*<details class="checkins-disclosure">\s*<summary>Map of cities with check-ins<\/summary>/);
+    assert.match(
+      afterLead,
+      /<\/details>\s*<section\b(?=[^>]*\sclass="checkins-cities")(?=[^>]*\saria-labelledby="checkins-cities-title")[^>]*>\s*<h2\b(?=[^>]*\sid="checkins-cities-title")(?=[^>]*\sclass="visually-hidden")[^>]*>\s*Cities\s*<\/h2>\s*<details\b(?=[^>]*\sclass="checkins-disclosure")(?=[^>]*\sopen(?=\s|>))[^>]*>\s*<summary>\s*Cities\s*<\/summary>[\s\S]*?<\/details>\s*<\/section>\s*<section\b(?=[^>]*\sclass="rasa-tiles")[^>]*>/
+    );
+  });
+
   it('gives every image an alt, or marks an empty alt as decorative', () => {
     const pages = htmlFiles().map(file => ({page: urlForFile(file), html: readFileSync(file, 'utf8')}));
     assert.ok(pages.length > 0, 'dist/ has no HTML pages');
