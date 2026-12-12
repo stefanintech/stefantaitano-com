@@ -150,3 +150,26 @@ test('Books reveal ignores leaves from pointers other than its owner', () => {
   document.emit('keydown', {key: 'Escape'});
   assert.equal(revealed(), false);
 });
+
+test('Clay scene stays decorative when desktop artwork is disabled', () => {
+  const attrs = new Map([['aria-hidden', 'true']]);
+  const scene = {
+    dataset: {reveal: 'places'},
+    setAttribute: (name, value) => attrs.set(name, value),
+    removeAttribute: name => attrs.delete(name)
+  };
+  const link = eventTarget({dataset: {door: 'places'}, matches: () => true});
+  const document = eventTarget({querySelectorAll: selector => selector.includes('data-door') ? [link] : [scene]});
+  const desktop = eventTarget({matches: true});
+  loadComponent('home-reveals', {document, window: eventTarget(), matchMedia: () => desktop});
+
+  link.emit('focus');
+  assert.equal(Object.hasOwn(scene.dataset, 'revealed'), true);
+  desktop.matches = false;
+  desktop.emit('change');
+  assert.equal(Object.hasOwn(scene.dataset, 'revealed'), false);
+  assert.equal(attrs.get('aria-hidden'), 'true');
+  link.emit('pointerenter', {pointerType: 'mouse', pointerId: 1});
+  link.emit('focus');
+  assert.equal(Object.hasOwn(scene.dataset, 'revealed'), false);
+});

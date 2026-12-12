@@ -60,11 +60,18 @@ redirectFrom:
         <li><a href="/checkins/"><b>Places</b><span>{{ placesLine }}</span></a></li>
         {%- endif %}
         {%- if post %}
-        <li><a href="/articles/"><b>Writing</b><span>{{ post.data.title }}</span></a></li>
+        <li><a href="/articles/"><b>Writing</b><span>{{ post.data.title | escape }}</span></a></li>
         {%- endif %}
         <li><a href="/chess/"><b>Chess</b><span>{{ siteCopy.homeRoomChess }}</span></a></li>
         <li><a href="/bookshelf/"><b>Bookshelf</b><span>{{ siteCopy.homeRoomBooks }}</span></a></li>
-        <li><a href="https://buttondown.com/stefantaitano" rel="noopener"><b>Field Notes</b><span>{{ siteCopy.homeRoomLetter }}</span></a></li>
+        <li class="home-field-notes">
+          <b>Field Notes</b>
+          <span>{{ siteCopy.homeRoomLetter }}</span>
+          <div>
+            <a href="https://buttondown.com/stefantaitano/archive/" rel="noopener">Read the latest letter</a>
+            <a href="https://buttondown.com/stefantaitano" rel="noopener">Get the next one</a>
+          </div>
+        </li>
         {%- if talk %}
         <li><a href="/talks/"><b>Talks</b><span>{{ talk.data.format }} at {{ talk.data.event }}</span></a></li>
         {%- endif %}
@@ -75,6 +82,9 @@ redirectFrom:
       {% include "next-2027/lichess-card.njk" %}
     </div>
   </details>
+  {% if post %}
+    <p class="home-latest"><a href="{{ post.url | escape }}">{{ post.data.title | escape }}</a></p>
+  {% endif %}
 </div>
 
 {#- The header's "Poke around" link on other pages lands here with the list open. -#}

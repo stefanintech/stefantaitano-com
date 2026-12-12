@@ -1,6 +1,5 @@
 const desktop = matchMedia('(min-width: 68rem) and (hover: hover) and (pointer: fine)');
 const art = new Map([...document.querySelectorAll('.home-hello [data-reveal]')].map(el => [el.dataset.reveal, el]));
-const scene = art.get('places');
 let active;
 let input;
 
@@ -42,11 +41,4 @@ document.addEventListener('keydown', event => {
 });
 window.addEventListener('blur', clear);
 
-function syncMode() {
-  clear();
-  if (desktop.matches) scene?.setAttribute('aria-hidden', 'true');
-  else scene?.removeAttribute('aria-hidden');
-}
-
-desktop.addEventListener('change', syncMode);
-syncMode();
+desktop.addEventListener('change', clear);

@@ -78,10 +78,6 @@ h1.rasa-header__name {
 }
 
 .home-reveal--scene {
-  display: block;
-  width: min(100%, 9.875rem);
-  margin-block-start: 1rem;
-
   & .checkin-figure {
     margin: 0;
   }
@@ -108,12 +104,10 @@ h1.rasa-header__name {
 
 @media (min-width: 68rem) and (hover: hover) and (pointer: fine) {
   .home-reveal {
-    display: none;
     position: absolute;
     inset-block-start: 50%;
     inset-inline-start: calc(100% + 1.75rem);
     width: 10.25rem;
-    margin: 0;
     translate: 0 -50%;
   }
 
@@ -153,7 +147,17 @@ h1.rasa-header__name {
     position: absolute;
     inset-block-start: 0;
     inset-inline-end: 0;
+    grid-template-columns: 44px auto;
+    width: auto;
     margin: 0;
+    padding-inline-end: 0.25rem;
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+
+    &::before {
+      inset-inline: calc((44px - 1.75rem) / 2) auto;
+    }
   }
 }
 
@@ -170,6 +174,7 @@ h1.rasa-header__name {
     border-radius: 999px;
     color: var(--muted);
     font-size: 0.9375rem;
+    font-weight: 700;
     cursor: pointer;
     list-style: none;
   }
@@ -236,6 +241,20 @@ h1.rasa-header__name {
   padding-block-start: 1.25rem;
 }
 
+.home-latest {
+  margin-block: 0.25rem 0;
+  font-size: 0.9375rem;
+  color: var(--muted);
+
+  & a {
+    color: inherit;
+  }
+}
+
+.home-more[open] + .home-latest {
+  display: none;
+}
+
 .home-rooms {
   border-block-start: 1px solid var(--rule);
 
@@ -243,7 +262,7 @@ h1.rasa-header__name {
     border-block-end: 1px solid var(--rule);
   }
 
-  & a {
+  & li > a {
     display: grid;
     grid-template-columns: 8rem minmax(0, 1fr) auto;
     gap: 0.125rem 1rem;
@@ -254,7 +273,7 @@ h1.rasa-header__name {
     text-decoration: none;
   }
 
-  & a::after {
+  & li > a::after {
     content: '→' / '';
     color: var(--muted);
   }
@@ -264,15 +283,39 @@ h1.rasa-header__name {
     font-size: 0.9375rem;
   }
 
-  & a:hover :is(b, span),
-  & a:hover::after {
+  & li > a:hover :is(b, span),
+  & li > a:hover::after {
     color: var(--accent);
   }
 }
 
+.home-field-notes {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0.125rem 1rem;
+  align-items: baseline;
+  padding-block: 0.625rem;
+
+  & div {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    font-size: 0.9375rem;
+  }
+}
+
 @media (max-width: 30rem) {
-  .home-rooms a {
+  .home-rooms li > a {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .home-field-notes {
+    grid-template-columns: minmax(0, 1fr);
+
+    & div {
+      grid-column: 1;
+    }
   }
 
   .home-rooms span {
