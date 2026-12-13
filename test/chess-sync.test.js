@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
-import {collectRapid, guardPublished, publishedKey, selectChapter, watch} from '../scripts/chess-watch.mjs';
+import {canReplaceStats, collectRapid, guardPublished, publishedKey, selectChapter, watch} from '../scripts/chess-watch.mjs';
 
 const createdAt = Date.parse('2025-01-01');
 const now = Date.parse('2026-12-13');
@@ -84,20 +83,33 @@ test('a production build rejects a snapshot older than the published stats', asy
   const s = snapshot();
   const published = key => async () => new Response(`<section data-chess-stats="${key}"></section>`);
   await guardPublished(s, published(publishedKey(s)));
-  await assert.rejects(guardPublished(s, published('1025/4/0/2/1/1/nextAAAA/win/16')), /published page/);
-  await assert.rejects(guardPublished(s, published('1009/3/0/2/0/1/winAAAAA/win/30')), /published page/);
+  await guardPublished(s, published('1009/3/0/1/1/1/winAAAAA/win/30'));
+  await assert.rejects(guardPublished(s, published('1025/4/0/2/1/1/nextAAAA/win/16/2/1/0')), /game count/);
+  await assert.rejects(guardPublished(s, published('1009/3/0/2/0/1/winAAAAA/win/30/1/0/0')), /lifetime W\/D\/L/);
   await assert.rejects(guardPublished(s, async () => { throw new Error('offline'); }), /request failed/);
 });
 
+test('Rapid records can only grow by adding games to each result bucket', () => {
+  const previous = publishedKey(snapshot());
+  const next = snapshot();
+  next.perfs.rapid.games++;
+  next.record.win++;
+  next.sinceRecord.win++;
+  assert.ok(canReplaceStats(next, previous));
+  assert.equal(canReplaceStats({...next, record: {win: 3, draw: 0, loss: 1}}, previous), false);
+  assert.equal(canReplaceStats({...next, sinceRecord: {win: 2, draw: 0, loss: 0}}, previous), false);
+  assert.equal(canReplaceStats({...next, sinceRecord: {win: 2, draw: 1, loss: 1}}, previous), false);
+});
+
 test('watch initializes, dedupes stale data and errors, and verifies catch-up', async t => {
-  const stateDir = await mkdtemp(join(tmpdir(), 'chess-watch-'));
+  const stateDir = await mkdtemp(join(import.meta.dirname, '../.chess-watch-'));
   t.after(() => rm(stateDir, {recursive: true, force: true}));
   const chapter = pgn(newer, win);
   const full = chapter + '\n' + pgn(baseline, draw);
   const output = [];
   let site = '<div class="wrapper flow chess"><section class="chess-study"></section></div>';
   let failure;
-  let disagree = false;
+  let individual = chapter.replace('1. e4 { ', '1.e4\r\n{').replace(' }', '}');
   let requests = [];
   const fetcher = async (input, options) => {
     const {pathname, searchParams} = new URL(input);
@@ -115,7 +127,7 @@ test('watch initializes, dedupes stale data and errors, and verifies catch-up', 
     }
     const body = {
       '/api/study/SIFyPf3b.pgn': full,
-      [`/api/study/SIFyPf3b/${newer}.pgn`]: disagree ? pgn(newer, win, '[%eval 0.2]') : chapter,
+      [`/api/study/SIFyPf3b/${newer}.pgn`]: individual,
       '/chess/': site
     }[pathname];
     assert.ok(body);
@@ -135,26 +147,42 @@ test('watch initializes, dedupes stale data and errors, and verifies catch-up', 
   await run(now + 86400000);
   assert.equal(await readFile(candidatePath, 'utf8'), candidate);
   assert.equal(output.length, 1);
-  disagree = true;
+  assert.ok(!candidate.includes(annotation));
+  individual = chapter.replace('e4', 'd4');
   await run();
   await run();
   assert.equal(output.length, 2);
-  assert.match(output.at(-1), /chapter/i);
+  assert.match(output.at(-1), /chapter.*moves or annotations/i);
   assert.equal(await readFile(candidatePath, 'utf8'), candidate);
-  disagree = false;
+  individual = chapter;
+  await run();
+  individual = chapter.replace(annotation, 'I wanted to keep my queen active.');
+  await run();
+  assert.match(output.at(-1), /chapter.*moves or annotations/i);
+  assert.equal(await readFile(candidatePath, 'utf8'), candidate);
+  individual = chapter;
   await run();
   failure = 429;
   await run();
   await run();
-  assert.equal(output.length, 3);
+  assert.equal(output.length, 4);
   assert.match(output.at(-1), /429/);
   assert.equal(await readFile(candidatePath, 'utf8'), candidate);
   failure = undefined;
   site = `<section data-chess-stats="${publishedKey(snapshot())}"><iframe src="https://lichess.org/study/embed/SIFyPf3b/${newer}?bg=auto"></iframe></section>`;
   await run();
   await run();
-  assert.equal(output.length, 3);
+  assert.equal(output.length, 4);
+  const stale = snapshot();
+  stale.sinceRecord.win--;
+  await assert.rejects(guardPublished(snapshot(), async () => new Response(site.replace(publishedKey(snapshot()), publishedKey(stale)))), /experiment W\/D\/L/);
+  site = site.replace(publishedKey(snapshot()), publishedKey(stale));
+  await run();
+  await run();
+  assert.equal(output.length, 5);
+  assert.match(output.at(-1), /experiment W\/D\/L.*candidate ready/i);
+  assert.deepEqual(JSON.parse(await readFile(candidatePath, 'utf8')).snapshot.sinceRecord, snapshot().sinceRecord);
   site = '<div class="wrapper flow chess"></div>';
   await run();
-  assert.equal(output.length, 4);
+  assert.equal(output.length, 6);
 });

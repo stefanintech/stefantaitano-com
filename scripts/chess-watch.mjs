@@ -175,9 +175,16 @@ function hasAnnotation(moves) {
   return false;
 }
 
+function normalizeMovetext(moves) {
+  // Keep line comments bounded by their original newline before normalizing whitespace.
+  return [...moves.matchAll(/\{[^}]*\}|;[^\r\n]*|\d+\.+|\$\d+|[^\s{};()$]+|[{}()$]/g)]
+    .map(([token]) => token.replace(/\s+/g, ' ').replace(/^\{ | \}$/g, match => match.trim()));
+}
+
 function readChapters(pgn, ratedGames, single = false) {
   const games = new Map(ratedGames.map(game => [game.id, game]));
   const chapters = new Map();
+  const movetext = new Map();
   const sections = pgn.trim().split(/\r?\n\s*\r?\n(?=\[Event\s)/);
   requireData(!single || sections.length === 1, 'individual chapter export contains multiple chapters');
   for (const section of sections) {
@@ -214,15 +221,16 @@ function readChapters(pgn, ratedGames, single = false) {
         studyId: STUDY, chapterId, gameId, playedOn, white, black, result,
         whiteElo: elo('White'), blackElo: elo('Black'), blurb: ''
       });
+      movetext.set(chapterId, normalizeMovetext(moves));
     } else {
       chapters.set(chapterId, null);
     }
   }
-  return chapters;
+  return {chapters, movetext};
 }
 
 export function selectChapter(pgn, ratedGames, selected = BASELINE) {
-  return newestChapter(readChapters(pgn, ratedGames), ratedGames, selected);
+  return newestChapter(readChapters(pgn, ratedGames).chapters, ratedGames, selected);
 }
 
 function newestChapter(chapters, ratedGames, selected) {
@@ -244,16 +252,39 @@ export function publishedKey(snapshot) {
   const {rating, games, prov} = snapshot.perfs.rapid;
   const {win, draw, loss} = snapshot.record;
   const latest = snapshot.lastFiveRatedRapid[0];
-  return [rating, games, prov ? 1 : 0, win, draw, loss, latest?.id, latest?.result, latest?.ratingDiff].join('/');
+  const since = snapshot.sinceRecord;
+  return [
+    rating, games, prov ? 1 : 0, win, draw, loss, latest?.id, latest?.result, latest?.ratingDiff,
+    since.win, since.draw, since.loss
+  ].join('/');
 }
 
 export function canReplaceStats(snapshot, previousKey) {
-  const [, previousCount] = previousKey.split('/');
-  const count = snapshot.perfs.rapid.games;
+  return !statsReplacementError(snapshot, previousKey);
+}
+
+function statsReplacementError(snapshot, previousKey) {
+  const previous = previousKey.split('/');
+  const current = publishedKey(snapshot).split('/');
+  const gameDelta = Number(current[1]) - Number(previous[1]);
+  if (gameDelta < 0) return 'Rapid snapshot game count is below the published page';
+
+  const deltas = current.slice(3, 6).map((value, i) => Number(value) - Number(previous[i + 3]));
+  if (deltas.some(delta => !Number.isSafeInteger(delta) || delta < 0) ||
+      deltas.reduce((total, delta) => total + delta, 0) !== gameDelta) {
+    return 'Rapid snapshot lifetime W/D/L cannot extend the published record';
+  }
+  if (previous.length > 9 && deltas.some((delta, i) => {
+    const sinceDelta = Number(current[i + 9]) - Number(previous[i + 9]);
+    return !Number.isSafeInteger(sinceDelta) || sinceDelta < 0 || sinceDelta > delta;
+  })) {
+    return 'Rapid snapshot experiment W/D/L cannot extend the published record';
+  }
   // Provisional status can change between games as rating deviation changes.
-  const results = key => key.replace(/^(\d+\/\d+\/)[01]\//, '$1');
-  return count > Number(previousCount) ||
-    (count === Number(previousCount) && results(publishedKey(snapshot)) === results(previousKey));
+  if (gameDelta === 0 && [0, 6, 7, 8].some(i => current[i] !== previous[i])) {
+    return 'Rapid snapshot rating or latest game differs from the published page at the same game count';
+  }
+  return null;
 }
 
 function readSite(html) {
@@ -265,17 +296,19 @@ function readSite(html) {
     'published Chess page is malformed'
   );
   if (stats.length) {
-    requireData(/^\d+\/\d+\/[01]\/\d+\/\d+\/\d+\/(?:[A-Za-z0-9]{8}\/(?:win|draw|loss)\/-?\d*|\/)$/.test(stats[0][1]), 'published Rapid stats are malformed');
+    // Accept the previous marker format during the rollout.
+    requireData(
+      /^\d+\/\d+\/[01]\/\d+\/\d+\/\d+\/(?:[A-Za-z0-9]{8}\/(?:win|draw|loss)\/(?:-?\d+)?|\/\/)(?:\/\d+\/\d+\/\d+)?$/.test(stats[0][1]),
+      'published Rapid stats are malformed'
+    );
   }
   return {stats: stats[0]?.[1], chapter: chapters[0]?.[1]};
 }
 
 export async function guardPublished(snapshot, fetcher = fetch) {
   const site = readSite(await getText(SITE, 'text/html', fetcher));
-  requireData(
-    !site.stats || canReplaceStats(snapshot, site.stats),
-    'Rapid snapshot differs from the published page without a higher game count'
-  );
+  const error = site.stats && statsReplacementError(snapshot, site.stats);
+  requireData(!error, error);
 }
 
 export async function atomicJSON(path, value) {
@@ -309,20 +342,33 @@ export async function watch(stateDir, {fetcher = fetch, now = Date.now(), notify
     const full = await getText(`${studyUrl}.pgn`, 'application/x-chess-pgn', fetcher);
     const site = readSite(await getText(SITE, 'text/html', fetcher));
     // Start at the approved chapter. Preserve an equally recent or newer published choice.
-    const chapters = readChapters(full, ratedGames);
+    const {chapters, movetext: fullMovetext} = readChapters(full, ratedGames);
     const baseline = chapters.get(BASELINE);
     const published = site.chapter && chapters.get(site.chapter);
     requireData(baseline && (!site.chapter || published), 'selected chapter is missing or invalid');
     const times = new Map(ratedGames.map(game => [game.id, game.createdAt]));
     const selected = published && times.get(published.gameId) >= times.get(baseline.gameId) ? published : baseline;
     const study = newestChapter(chapters, ratedGames, selected.chapterId);
-    const chapter = readChapters(await getText(`${studyUrl}/${study.chapterId}.pgn`, 'application/x-chess-pgn', fetcher), ratedGames, true);
-    requireData(chapter.size === 1 && isDeepStrictEqual(study, chapter.get(study.chapterId)), 'individual chapter verification failed');
+    const individual = await getText(`${studyUrl}/${study.chapterId}.pgn`, 'application/x-chess-pgn', fetcher);
+    const {chapters: individualChapters, movetext: individualMovetext} = readChapters(individual, ratedGames, true);
+    requireData(
+      individualChapters.size === 1 && isDeepStrictEqual(study, individualChapters.get(study.chapterId)),
+      'individual chapter verification failed'
+    );
+    requireData(
+      isDeepStrictEqual(fullMovetext.get(study.chapterId), individualMovetext.get(study.chapterId)),
+      'individual chapter moves or annotations differ from the full study export'
+    );
 
     const stats = publishedKey(snapshot);
     mismatch = stats !== site.stats || study.chapterId !== site.chapter;
     if (mismatch) {
-      const key = `${stats}/${study.chapterId}`;
+      const currentFields = stats.split('/');
+      const publishedFields = site.stats?.split('/');
+      const sinceOnly = publishedFields?.length === currentFields.length &&
+        currentFields.slice(0, 9).every((value, i) => value === publishedFields[i]) &&
+        study.chapterId === site.chapter;
+      const key = sinceOnly ? `${stats}/${study.chapterId}:${site.stats}` : `${stats}/${study.chapterId}`;
       if (state.mismatch !== key) {
         const previous = (await readState(candidatePath)).study;
         const detectedOn = previous?.chapterId === study.chapterId && previous.gameId === study.gameId
@@ -331,7 +377,8 @@ export async function watch(stateDir, {fetcher = fetch, now = Date.now(), notify
         await atomicJSON(candidatePath, {snapshot, study: {...study, detectedOn}});
         await atomicJSON(statePath, {mismatch: key});
         const {rating, games} = snapshot.perfs.rapid;
-        notify(`Chess page is stale. Candidate ready: Rapid ${rating} (${games} games), chapter ${study.chapterId}.`);
+        const stale = sinceOnly ? 'Chess page experiment W/D/L is stale.' : 'Chess page is stale.';
+        notify(`${stale} Candidate ready: Rapid ${rating} (${games} games), chapter ${study.chapterId}.`);
         return;
       }
     }
