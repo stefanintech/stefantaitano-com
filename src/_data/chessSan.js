@@ -10,7 +10,6 @@ const PIECE_NAMES = {
   N: 'knight',
   P: 'pawn'
 };
-const PIECE_ORDER = ['K', 'Q', 'R', 'B', 'N', 'P'];
 
 const knightDeltas = [
   [1, 2],
@@ -394,71 +393,6 @@ function movetextTokens(pgn) {
     .filter(token => token && !/^\d+\.+$/.test(token) && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(token));
 }
 
-function piecePhrase(bag) {
-  const parts = [];
-  for (const type of PIECE_ORDER) {
-    const squares = bag[type];
-    if (!squares.length) continue;
-    const name = PIECE_NAMES[type];
-    parts.push(`${squares.length > 1 ? `${name}s` : name} ${squares.join(', ')}`);
-  }
-  return parts.join(', ');
-}
-
-function piecesFromFen(fen) {
-  const bags = {
-    w: {K: [], Q: [], R: [], B: [], N: [], P: []},
-    b: {K: [], Q: [], R: [], B: [], N: [], P: []}
-  };
-  const ranks = fen.split(' ')[0].split('/');
-  ranks.forEach((rank, rankIndex) => {
-    let file = 0;
-    for (const ch of rank) {
-      if (/\d/.test(ch)) {
-        file += Number(ch);
-        continue;
-      }
-      const color = ch === ch.toUpperCase() ? 'w' : 'b';
-      const square = FILES[file] + (8 - rankIndex);
-      bags[color][ch.toUpperCase()].push(square);
-      file += 1;
-    }
-  });
-  for (const color of ['w', 'b']) {
-    for (const type of PIECE_ORDER) {
-      bags[color][type].sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0) || a[1] - b[1]);
-    }
-  }
-  return bags;
-}
-
-export function kingSquare(fen) {
-  const side = fen.split(' ')[1] === 'w' ? 'w' : 'b';
-  const letter = side === 'w' ? 'K' : 'k';
-  const ranks = fen.split(' ')[0].split('/');
-  for (let rankIndex = 0; rankIndex < ranks.length; rankIndex++) {
-    let file = 0;
-    for (const ch of ranks[rankIndex]) {
-      if (/\d/.test(ch)) {
-        file += Number(ch);
-        continue;
-      }
-      if (ch === letter) return `${FILES[file]}${8 - rankIndex}`;
-      file += 1;
-    }
-  }
-  return side === 'w' ? 'e1' : 'e8';
-}
-
-export function describeFen(fen) {
-  const side = fen.split(' ')[1] === 'w' ? 'w' : 'b';
-  const bags = piecesFromFen(fen);
-  const first = side === 'w' ? 'White' : 'Black';
-  const second = side === 'w' ? 'black' : 'white';
-  const other = side === 'w' ? 'b' : 'w';
-  return `${first} to move: ${piecePhrase(bags[side])}; ${second} ${piecePhrase(bags[other])}`;
-}
-
 export function boardSquares(fen, orientation) {
   const placement = fen.split(' ')[0].split('/');
   const ranks = orientation === 'black' ? [...placement].reverse() : placement;
@@ -503,78 +437,26 @@ function emptySquare(file, displayRank) {
   };
 }
 
-export function acceptTokens(san, from, to) {
-  const tokens = new Set();
-  const add = value => tokens.add(value.toLowerCase().replace(/[x+#=\s]/g, ''));
-  add(`${from}${to}`);
-  add(san);
-  const piece = san[0];
-  if (piece && piece === piece.toUpperCase() && piece !== 'O') {
-    add(`${piece}${to}`);
-    add(`${piece}x${to}`);
-    add(`${piece}${from[0]}${to}`);
-    add(`${piece}${from[0]}x${to}`);
-    add(`${piece}${from[1]}${to}`);
-    add(`${piece}${from[1]}x${to}`);
-    add(`${piece}${from}${to}`);
-    add(`${piece}${from}x${to}`);
-  }
-  return [...tokens];
-}
-
-function pickPuzzle(plies) {
-  if (!plies.length) throw new Error('PGN has no moves');
-  const queen = plies.find(ply => ply.captured === 'Q');
-  if (queen) return {...queen, because: 'Captures the queen.'};
-  const checkingCapture = plies.find(ply => ply.captured && ply.check);
-  if (checkingCapture) return {...checkingCapture, because: 'A capture that gives check.'};
-  const capture = plies.find(ply => ply.captured);
-  if (capture) return {...capture, because: 'A capture.'};
-  const check = plies.find(ply => ply.check);
-  if (check) return {...check, because: 'A check.'};
-  return {...plies[0], because: 'The first move of the game.'};
-}
-
 export function replayPgn(pgn) {
   const tags = parseTags(pgn);
   const state = startState();
-  const plies = [];
+  let ply = 0;
   for (const token of movetextTokens(pgn)) {
-    const fenBefore = fenOf(state);
+    ply += 1;
     const move = resolveSan(state, token);
-    if (!move) throw new Error(`Could not play ${cleanSan(token)} at ply ${plies.length + 1} from ${fenBefore}`);
+    if (!move) throw new Error(`Could not play ${cleanSan(token)} at ply ${ply} from ${fenOf(state)}`);
     apply(state, move);
-    const check = inCheck(state, state.side);
-    plies.push({
-      ply: plies.length + 1,
-      san: cleanSan(token),
-      from: sqName(move.from),
-      to: sqName(move.to),
-      fenBefore,
-      captured: move.capture || '',
-      check
-    });
   }
-  return {tags, plies, finalFen: fenOf(state)};
+  if (!ply) throw new Error('PGN has no moves');
+  return {tags, finalFen: fenOf(state)};
 }
 
 export function buildFeatured(pgn) {
   const game = replayPgn(pgn);
-  const picked = pickPuzzle(game.plies);
   return {
     white: game.tags.White || '',
     black: game.tags.Black || '',
     result: game.tags.Result || '',
-    finalFen: game.finalFen,
-    puzzle: {
-      ply: picked.ply,
-      san: picked.san,
-      from: picked.from,
-      to: picked.to,
-      fen: picked.fenBefore,
-      text: describeFen(picked.fenBefore),
-      because: picked.because,
-      accept: acceptTokens(picked.san, picked.from, picked.to)
-    }
+    finalFen: game.finalFen
   };
 }

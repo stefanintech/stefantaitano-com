@@ -594,6 +594,53 @@ describe('2027 home', () => {
     assert.doesNotMatch(branch, /lastJob|<time|doing/);
   });
 
+  it('renders the exact home introduction and its seven destinations', () => {
+    const home = readFileSync(fileForRoute('/'), 'utf8');
+    // The paragraph is the page: the approved sentences, with these links in this order.
+    const para = home.match(/<p class="home-para">([\s\S]*?)<\/p>/);
+    assert.ok(para, 'home has no paragraph');
+    assert.equal(
+      para[1].replace(/<[^>]+>/g, ''),
+      "Hello friend, I'm Stefan. I built a sticker machine you can talk to, and I turn the places I visit into little clay scenes. I write software for a living, started playing chess in my late twenties, and most of my books go through my ears. I write things down now and then and send a letter on the first Monday of every month. Here's what I'm up to now."
+    );
+    assert.deepEqual(
+      [...para[1].matchAll(/<a href="([^"]+)" data-door="([a-z]+)"( rel="noopener")?>([^<]+)<\/a>/g)].map(link => link.slice(1)),
+      [
+        ['/projects/#sticker-machine', 'sticker', undefined, 'sticker machine'],
+        ['/checkins/', 'places', undefined, 'clay scenes'],
+        ['/chess/', 'chess', undefined, 'chess'],
+        ['/bookshelf/', 'books', undefined, 'my books'],
+        ['/articles/', 'writing', undefined, 'write things down'],
+        ['https://buttondown.com/stefantaitano/archive/field-notes-003-a-week-in-alaska-my-own-assistant/', 'letter', ' rel="noopener"', 'a letter'],
+        ['/now/', 'now', undefined, 'up to now']
+      ]
+    );
+    assert.equal([...para[1].matchAll(/<a\b/g)].length, 7, 'paragraph has a link the test does not know');
+  });
+
+  it('links to the latest published article below the disclosure', () => {
+    const home = readFileSync(fileForRoute('/'), 'utf8');
+    const articles = readFileSync(fileForRoute('/articles/'), 'utf8');
+    const latest = articles.match(/<ol\b[^>]*class="rasa-posts"[^>]*>\s*<li>[\s\S]*?<a href="([^"]+)">([^<]+)<\/a>/);
+    assert.ok(latest, 'published articles are missing');
+    assert.ok(isFile(fileForRoute(latest[1])), 'latest article is missing from the build');
+    const story = home.match(/<\/details>\s*<p class="home-latest">\s*<a href="([^"]+)">([^<]+)<\/a>\s*<\/p>/);
+    assert.deepEqual(story?.slice(1), latest.slice(1), 'home needs a direct link to the latest published article');
+  });
+
+  it('offers two Field Notes actions inside Poke around', () => {
+    const home = readFileSync(fileForRoute('/'), 'utf8');
+    const more = home.match(/<details id="poke-around" class="home-more">[\s\S]*?<\/details>/)?.[0];
+    assert.ok(more, 'home has no Poke around disclosure');
+    const fieldNotes = more.match(/<li[^>]*>\s*<b>Field Notes<\/b>[\s\S]*?<\/li>/)?.[0];
+    assert.ok(fieldNotes, 'Field Notes needs its own row');
+    assert.match(fieldNotes, /A short email on the first Monday of every month/);
+    assert.deepEqual([...fieldNotes.matchAll(/<a href="([^"]+)" rel="noopener">([^<]+)<\/a>/g)].map(link => link.slice(1)), [
+      ['https://buttondown.com/stefantaitano/archive/', 'Read the latest letter'],
+      ['https://buttondown.com/stefantaitano', 'Get the next one']
+    ]);
+  });
+
   it('renders the live pages with one h1 and indexable meta, and leaves the sample board off the home page', () => {
     const home = readFileSync(fileForRoute('/'), 'utf8');
     const now = readFileSync(fileForRoute('/now/'), 'utf8');
@@ -638,35 +685,13 @@ describe('2027 home', () => {
     assert.doesNotMatch(home, /next-hello__move/);
     assert.doesNotMatch(home, /Hiring\?|class="rasa-intro"|class="home-row"|class="home-last-checkin"/);
 
-    // The paragraph is the page: the approved sentences, with these links in this order.
-    const para = home.match(/<p class="home-para">([\s\S]*?)<\/p>/);
-    assert.ok(para, 'home has no paragraph');
-    assert.equal(
-      para[1].replace(/<[^>]+>/g, ''),
-      "Hello friend, I'm Stefan. I started chess in my late twenties, most of my books go through my ears, and I turn the places I visit into little clay scenes. I built my kids a sticker machine, I write things down now and then, and I send a letter on the first Monday of every month. Here's what I'm up to now."
-    );
-    assert.deepEqual(
-      [...para[1].matchAll(/<a href="([^"]+)" data-door="([a-z]+)"( rel="noopener")?>([^<]+)<\/a>/g)].map(link => link.slice(1)),
-      [
-        ['/chess/', 'chess', undefined, 'chess in my late twenties'],
-        ['/bookshelf/', 'books', undefined, 'my books'],
-        ['/checkins/', 'places', undefined, 'clay scenes'],
-        ['/projects/#sticker-machine', 'sticker', undefined, 'a sticker machine'],
-        ['/articles/', 'writing', undefined, 'write things down'],
-        ['https://buttondown.com/stefantaitano', 'letter', ' rel="noopener"', 'a letter'],
-        ['/now/', 'now', undefined, 'up to now']
-      ]
-    );
-    assert.equal([...para[1].matchAll(/<a\b/g)].length, 7, 'paragraph has a link the test does not know');
-
     const reveals = [...home.matchAll(/<div\b([^>]*\bdata-reveal="([a-z]+)"[^>]*)>([\s\S]*?)<\/div>/g)];
     assert.deepEqual(reveals.map(match => match[2]), ['chess', 'books', 'places', 'sticker', 'letter']);
-    for (const [, attrs, key, art] of reveals) {
+    for (const [, attrs, , art] of reveals) {
       assert.doesNotMatch(art, /<(?:a|button|input|select|textarea)\b|\btabindex=/);
-      if (key !== 'places') assert.match(attrs, /aria-hidden="true"/);
+      assert.match(attrs, /aria-hidden="true"/);
     }
-    const [, sceneAttrs, , scene] = reveals[2];
-    assert.doesNotMatch(sceneAttrs, /aria-hidden|\bhidden\b/);
+    const [, , , scene] = reveals[2];
     const arboretum = yaml.load(
       readFileSync(path.join(ROOT, 'src/checkins/2026-11-27-minnesota-landscape-arboretum.md'), 'utf8').split('---')[1]
     );
@@ -698,19 +723,18 @@ describe('2027 home', () => {
         ['Writing', '/articles/'],
         ['Chess', '/chess/'],
         ['Bookshelf', '/bookshelf/'],
-        ['Field Notes', 'https://buttondown.com/stefantaitano'],
         ['Talks', '/talks/'],
         ['Projects', '/projects/']
       ]
     );
     assert.match(more[0], /<b>Places<\/b><span>\d+ clay scenes\. Latest: [^<]+<\/span>/);
     assert.ok(more[0].includes('class="next-lichess"'), 'Lichess card is not inside the disclosure');
-    assert.ok(para.index < more.index, 'the disclosure is not under the paragraph');
+    assert.ok(home.indexOf('<p class="home-para">') < more.index, 'the disclosure is not under the paragraph');
 
     const fieldNotes = [...home.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)]
       .map(match => match[0])
       .filter(tag => tag.includes('https://buttondown.com/stefantaitano'));
-    assert.equal(fieldNotes.length, 2);
+    assert.equal(fieldNotes.length, 3);
     assert.ok(fieldNotes.every(tag => tag.includes('rel="noopener"')));
 
     // Atkinson Hyperlegible Soft, self-hosted.
@@ -821,7 +845,7 @@ describe('2027 home', () => {
     assert.deepEqual(hits, []);
   });
 
-  it('shows a Lichess card and a hidden puzzle on the home page only', () => {
+  it('preserves the Lichess card and leaves the homepage puzzle out of the build', () => {
     const home = readFileSync(fileForRoute('/'), 'utf8');
     const now = readFileSync(fileForRoute('/now/'), 'utf8');
     const chess = JSON.parse(readFileSync(path.join(ROOT, 'src/_data/next2027ChessSnapshot.json'), 'utf8'));
@@ -843,33 +867,16 @@ describe('2027 home', () => {
     assert.match(cardCss, /\.next-lichess__players,\s*\.next-lichess__result \{[^}]*font-size:\s*1\.5rem/);
     assert.doesNotMatch(cardCss, /8\.5rem|font-size:\s*1\.75rem/);
 
-    const dialog = home.match(/<dialog\b[\s\S]*?<\/dialog>/);
-    assert.ok(dialog, 'preview home has no puzzle dialog');
-    assert.match(dialog[0], /role="dialog"/);
-    assert.ok(dialog[0].includes(chess.puzzle.text), 'dialog is missing the text position');
-    assert.match(dialog[0], new RegExp(`data-from="${chess.puzzle.from}"`));
-    assert.match(dialog[0], new RegExp(`data-to="${chess.puzzle.to}"`));
-
-    const knights = [...home.matchAll(/<button\b[^>]*>/g)].map(match => match[0]).filter(tag => tag.includes('data-puzzle-open'));
-    assert.equal(knights.length, 1);
-    for (const tag of knights) assert.match(tag, /aria-label="Open the puzzle"/);
-    const knightRule = home.match(/(?:^|})(\.next-knight)\{([^}]+)\}/);
-    assert.ok(knightRule, 'preview home is missing the knight button rule');
-    for (const prop of ['width', 'height', 'min-width', 'min-height']) {
-      assert.match(knightRule[2], new RegExp(`(?:^|;)${prop}:44px(?:;|$)`), `knight ${prop} is under 44px`);
-    }
-    const helloAt = home.indexOf('<p class="home-para">');
-    const firstKnight = home.indexOf('data-puzzle-open');
-    const cardAt = home.indexOf('class="next-lichess"');
-    assert.ok(helloAt > -1 && helloAt < firstKnight && firstKnight < cardAt, 'knight is not between the paragraph and the Lichess card');
-
-    assert.match(home, /src="\/assets\/scripts\/components\/next-2027-puzzle\.js\?v=2"/);
+    const puzzleMarkup = home.match(/<dialog\b|role="dialog"|data-puzzle-[\w-]+|next-puzzle[\w-]*|next-knight|Try a puzzle|chess-grid--play|next-2027-puzzle\.js/g);
+    assert.deepEqual([...new Set(puzzleMarkup)], [], 'home contains puzzle markup, styles or script');
+    assert.match(home, /<div class="home-poke">\s*<details id="poke-around" class="home-more">/);
+    assert.equal(isFile(path.join(DIST, 'assets/scripts/components/next-2027-puzzle.js')), false);
     const nowBody = now.slice(now.indexOf('<body'));
     assert.doesNotMatch(nowBody, /class="next-lichess"|data-puzzle-open|next-2027-puzzle\.js|<dialog\b/);
     const scriptPages = htmlFiles()
       .filter(file => readFileSync(file, 'utf8').includes('next-2027-puzzle.js'))
       .map(urlForFile);
-    assert.deepEqual(scriptPages, ['/']);
+    assert.deepEqual(scriptPages, []);
     assert.doesNotMatch(readFileSync(fileForRoute('/ai/'), 'utf8'), /class="next-hello"|class="next-lichess"/);
   });
 });

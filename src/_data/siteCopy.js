@@ -4,16 +4,16 @@
 export default {
   // The home page paragraph. Each {key} becomes a link to the door with that key in homeDoors.
   homeParagraph:
-    "Hello friend, I'm Stefan. I started {chess}, most of {books} go through my ears, and I turn the places I visit into little {places}. I built my kids {sticker}, I {writing} now and then, and I send {letter} on the first Monday of every month. Here's what I'm {now}.",
+    "Hello friend, I'm Stefan. I built a {sticker} you can talk to, and I turn the places I visit into little {places}. I write software for a living, started playing {chess} in my late twenties, and most of {books} go through my ears. I {writing} now and then and send {letter} on the first Monday of every month. Here's what I'm {now}.",
 
   // The links in the home paragraph: the words that are underlined, and where they go.
   homeDoors: [
-    {key: 'chess', label: 'chess in my late twenties', url: '/chess/'},
-    {key: 'books', label: 'my books', url: '/bookshelf/'},
+    {key: 'sticker', label: 'sticker machine', url: '/projects/#sticker-machine'},
     {key: 'places', label: 'clay scenes', url: '/checkins/'},
-    {key: 'sticker', label: 'a sticker machine', url: '/projects/#sticker-machine'},
+    {key: 'chess', label: 'chess', url: '/chess/'},
+    {key: 'books', label: 'my books', url: '/bookshelf/'},
     {key: 'writing', label: 'write things down', url: '/articles/'},
-    {key: 'letter', label: 'a letter', url: 'https://buttondown.com/stefantaitano'},
+    {key: 'letter', label: 'a letter', url: 'https://buttondown.com/stefantaitano/archive/field-notes-003-a-week-in-alaska-my-own-assistant/'},
     {key: 'now', label: 'up to now', url: '/now/'}
   ],
 

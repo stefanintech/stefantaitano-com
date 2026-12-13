@@ -19,9 +19,9 @@
   </svg>
 </div>
 {%- if arboretum.data.image %}
-<div class="home-reveal home-reveal--scene" data-reveal="places">
+<div class="home-reveal home-reveal--scene" data-reveal="places" aria-hidden="true">
   {%- set checkin = arboretum %}
-  {%- set figureSizes = "(min-width: 68rem) and (hover: hover) and (pointer: fine) 10.25rem, 9.875rem" %}
+  {%- set figureSizes = "10.25rem" %}
   {% include "partials/checkin-figure.njk" %}
 </div>
 {%- endif %}
