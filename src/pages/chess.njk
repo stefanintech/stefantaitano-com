@@ -112,7 +112,7 @@ eleventyComputed:
   {% if not lichess.available %}
     <p>Lichess didn't return a profile this build. The numbers will come back on the next successful fetch.</p>
   {% else %}
-    <section class="chess-current flow" aria-labelledby="chess-current-title">
+    <section class="chess-current flow" aria-labelledby="chess-current-title" data-chess-stats="{{ lichess.publishedStats }}">
       <h2 id="chess-current-title">Right now</h2>
       <div class="now-stats-wrap">
         <table class="now-stats">
@@ -138,7 +138,17 @@ eleventyComputed:
           </tbody>
         </table>
       </div>
-      <p>Record: <strong>{{ lichess.count.win }}W / {{ lichess.count.draw }}D / {{ lichess.count.loss }}L</strong></p>
+      {% if lichess.record %}<p>Rated Rapid record: <strong>{{ lichess.record.win }}W / {{ lichess.record.draw }}D / {{ lichess.record.loss }}L</strong></p>{% endif %}
+      {% if lichess.sinceRecord %}<p>Since {{ experiment.start | formatDateUtc('D MMM') }}: <strong>{{ lichess.sinceRecord.win }}W / {{ lichess.sinceRecord.draw }}D / {{ lichess.sinceRecord.loss }}L</strong></p>{% endif %}
+      {% if lichess.ratingChange != null %}
+        <p>Rating change: <strong>{% if lichess.ratingChange >= 0 %}+{% endif %}{{ lichess.ratingChange }}</strong></p>
+      {% endif %}
+      {% if lichess.lastGame %}
+        <p>Last game: <a href="{{ lichess.lastGame.url }}">{{ lichess.lastGame.resultLabel }}</a>{% if lichess.lastGame.ratingDiff != null %} ({% if lichess.lastGame.ratingDiff >= 0 %}+{% endif %}{{ lichess.lastGame.ratingDiff }}){% endif %}</p>
+      {% endif %}
+      {% if lichess.syncedAt %}
+        <p>Last synced: <time datetime="{{ lichess.syncedAt }}">{{ lichess.syncedAt | formatDateUtc('D MMM YYYY, HH:mm') }} UTC</time></p>
+      {% endif %}
     </section>
 
     {% if lichess.rapidChart %}

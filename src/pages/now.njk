@@ -65,7 +65,7 @@ layout: false
   </table>
 </div>
 
-<p>Record: <strong>{{ lichess.count.win }}W / {{ lichess.count.draw }}D / {{ lichess.count.loss }}L</strong></p>
+{% if lichess.record %}<p>Rated Rapid record: <strong>{{ lichess.record.win }}W / {{ lichess.record.draw }}D / {{ lichess.record.loss }}L</strong></p>{% endif %}
 
 {% if lichess.scoreboard %}
   <p class="now-experiment">
