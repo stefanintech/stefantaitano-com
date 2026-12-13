@@ -1,306 +1,81 @@
 import {readFileSync} from 'node:fs';
-import {dirname, join} from 'node:path';
-import {fileURLToPath} from 'node:url';
-import EleventyFetch from '@11ty/eleventy-fetch';
+import {mkdir, readFile} from 'node:fs/promises';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import yaml from 'js-yaml';
+import {atomicJSON, CACHE_MS, canReplaceStats, fetchRapid, getText, guardPublished, publishedKey} from '../../scripts/chess-watch.mjs';
 
 dayjs.extend(utc);
 
 const USERNAME = 'Late2TheBoard';
-const API_ORIGIN = 'https://lichess.org';
-const CACHE_DURATION = '6h';
-const CACHE_MS = 6 * 60 * 60 * 1000;
-const GAMES_MAX = 300;
-// Spec minimum for since/until on GET /api/games/user/{username}
-const GAMES_TIMESTAMP_MIN = 1356998400070;
-const RETRY_WAIT_MS = 60 * 1000;
-
-const experiment = yaml.load(
-  readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'experiment.yaml'), 'utf8')
-);
-
-const emptyPerfs = {
-  rapid: {},
-  puzzle: {}
-};
-
-const emptyCount = {};
-
-// One request at a time, as the Lichess spec requires.
-EleventyFetch.concurrency = 1;
-
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-function httpStatus(error) {
-  const fromCause = error?.cause?.status;
-  if (fromCause) {
-    return fromCause;
-  }
-
-  const match = String(error?.message ?? '').match(/\((\d{3})\)/);
-  return match ? Number(match[1]) : undefined;
-}
-
-function cacheAlignedUntil(now = Date.now()) {
-  return Math.floor(now / CACHE_MS) * CACHE_MS + (CACHE_MS - 1);
-}
-
-function experimentIsoDate(value) {
-  if (value instanceof Date) {
-    return dayjs.utc(value).format('YYYY-MM-DD');
-  }
-
-  return String(value);
-}
-
-const EXPERIMENT_START = dayjs.utc(experimentIsoDate(experiment.start)).startOf('day');
-const EXPERIMENT_START_MS = EXPERIMENT_START.valueOf();
+const CACHE_PATH = '.cache/chess-sync.json';
+const readData = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+const experiment = yaml.load(readData('experiment.yaml'));
+const fallback = JSON.parse(readData('chessSnapshot.json'));
+const EXPERIMENT_START = dayjs.utc(experiment.start).startOf('day');
 const TARGET_RATING = Number(experiment.target);
 const START_RATING = Number(experiment.startRating);
 
-function experimentUntil(now = Date.now()) {
-  return cacheAlignedUntil(now);
-}
-
-/**
- * Convert a Lichess rating-history date triple to a calendar date.
- * The month in each point is zero-indexed: January is 0.
- */
-function fromLichessHistoryDate(year, monthIndex, day) {
-  const month = monthIndex + 1;
-
-  return {
-    year,
-    month,
-    day,
-    date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-  };
-}
-
-function convertRatingHistory(series) {
-  if (!Array.isArray(series)) {
-    return [];
-  }
-
-  return series.map(entry => ({
-    name: entry.name,
-    points: Array.isArray(entry.points)
-      ? entry.points.map(([year, monthIndex, day, rating]) => ({
-          ...fromLichessHistoryDate(year, monthIndex, day),
-          rating
-        }))
-      : []
-  }));
-}
-
-function slimPlayer(player = {}) {
-  return {
-    name: player.user?.name ?? null,
-    id: player.user?.id ?? null,
-    rating: player.rating ?? null,
-    ratingDiff: player.ratingDiff ?? null,
-    provisional: 'provisional' in player ? Boolean(player.provisional) : false
-  };
-}
-
-function slimGame(game) {
-  return {
-    id: game.id,
-    rated: game.rated,
-    variant: game.variant,
-    speed: game.speed,
-    perf: game.perf,
-    createdAt: game.createdAt,
-    lastMoveAt: game.lastMoveAt,
-    status: game.status,
-    winner: 'winner' in game ? game.winner : null,
-    players: {
-      white: slimPlayer(game.players?.white),
-      black: slimPlayer(game.players?.black)
-    }
-  };
-}
-
-function asText(value) {
-  if (value == null) {
-    return '';
-  }
-
-  if (typeof value === 'string') {
-    return value;
-  }
-
-  // @11ty/eleventy-fetch reads type: 'text' cache files with readFileSync,
-  // which returns a Buffer on the second build.
-  if (typeof Buffer !== 'undefined' && Buffer.isBuffer(value)) {
-    return value.toString('utf8');
-  }
-
-  if (value instanceof Uint8Array) {
-    return new TextDecoder('utf-8').decode(value);
-  }
-
-  return String(value);
-}
-
-function parseNdjson(value) {
-  const text = asText(value);
-  if (!text.trim()) {
-    return [];
-  }
-
-  const games = [];
-
-  for (const line of text.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed) {
-      continue;
-    }
-
-    let parsed;
-    try {
-      parsed = JSON.parse(trimmed);
-    } catch (error) {
-      console.error('[lichess] skipped a games line that was not JSON', error.message);
-      continue;
-    }
-
-    if (parsed.error && !parsed.id) {
-      throw new Error(parsed.error);
-    }
-
-    games.push(slimGame(parsed));
-  }
-
-  return games;
-}
-
-async function fetchLichess(path, {accept = 'application/json', type = 'json'} = {}) {
-  const url = `${API_ORIGIN}${path}`;
-  const options = {
-    duration: CACHE_DURATION,
-    type,
-    fetchOptions: {
-      headers: {
-        Accept: accept
-      }
-    }
-  };
-
+async function rapidHistory(snapshot) {
   try {
-    return await EleventyFetch(url, options);
+    const text = await getText('https://lichess.org/api/user/Late2TheBoard/rating-history', 'application/json');
+    const series = JSON.parse(text).find(entry => entry.name === 'Rapid');
+    const points = series.points.map(([year, month, date, rating]) => {
+      if (![year, month, date, rating].every(Number.isSafeInteger) || month < 0 || month > 11 || date < 1 || date > 31 || rating < 1) {
+        throw new Error('invalid Rapid history point');
+      }
+      return {date: dayjs.utc(Date.UTC(year, month, date)).format('YYYY-MM-DD'), rating};
+    }).sort((a, b) => a.date.localeCompare(b.date));
+    const last = points.at(-1);
+    const lastGame = snapshot.lastFiveRatedRapid[0];
+    if (last?.rating === snapshot.perfs.rapid.rating &&
+      (!lastGame || last.date >= dayjs.utc(lastGame.createdAt).format('YYYY-MM-DD'))) return points;
+  } catch {
+    console.warn('[lichess] Rapid history unavailable. Plotting from verified games.');
+  }
+  return snapshot.points;
+}
+
+function usableCache(candidate) {
+  return Number.isFinite(Date.parse(candidate?.syncedAt)) &&
+    candidate.perfs?.rapid?.games >= fallback.perfs.rapid.games &&
+    candidate.record?.win + candidate.record?.draw + candidate.record?.loss === candidate.perfs.rapid.games &&
+    candidate.sinceRecord && Array.isArray(candidate.lastFiveRatedRapid) && Array.isArray(candidate.points) &&
+    Date.parse(candidate.syncedAt) >= Date.parse(fallback.syncedAt);
+}
+
+async function currentSnapshot() {
+  let previous = fallback;
+  try {
+    const cached = JSON.parse(await readFile(CACHE_PATH, 'utf8'));
+    if (usableCache(cached)) previous = cached;
   } catch (error) {
-    if (httpStatus(error) === 429) {
-      console.error(`[lichess] 429 on ${path}; waiting 60s before retry`);
-      await sleep(RETRY_WAIT_MS);
-      return EleventyFetch(url, options);
-    }
-
-    throw error;
-  }
-}
-
-function rapidHistoryPoints(ratingHistory) {
-  return ratingHistory.find(series => series.name === 'Rapid')?.points ?? [];
-}
-
-function utcDateFromMs(ms) {
-  const date = dayjs.utc(ms);
-
-  return {
-    year: date.year(),
-    month: date.month() + 1,
-    day: date.date(),
-    date: date.format('YYYY-MM-DD')
-  };
-}
-
-function rapidPointsFromGames(games, userId) {
-  const id = (userId ?? USERNAME).toLowerCase();
-  const points = [];
-
-  for (const game of games) {
-    if (!game.rated || game.perf !== 'rapid') {
-      continue;
-    }
-
-    const meWhite = game.players?.white?.id === id;
-    const meBlack = game.players?.black?.id === id;
-    if (!meWhite && !meBlack) {
-      continue;
-    }
-
-    const me = meWhite ? game.players.white : game.players.black;
-    if (typeof me.rating !== 'number') {
-      continue;
-    }
-
-    const rating = typeof me.ratingDiff === 'number' ? me.rating + me.ratingDiff : me.rating;
-    points.push({
-      ...utcDateFromMs(game.createdAt),
-      rating
-    });
+    if (error.code !== 'ENOENT') console.warn('[lichess] Ignoring unreadable Rapid cache.');
   }
 
-  return points.reverse();
-}
+  const age = Date.now() - Date.parse(previous.syncedAt);
+  if (previous !== fallback && age >= 0 && age < CACHE_MS) return previous;
 
-function lastFiveRatedRapid(games, userId) {
-  const id = userId ?? USERNAME.toLowerCase();
-  const out = [];
-
-  for (const game of games) {
-    if (!game.rated || game.perf !== 'rapid') {
-      continue;
+  let next;
+  try {
+    const {snapshot} = await fetchRapid(Date.now(), fetch, EXPERIMENT_START.valueOf());
+    if (!canReplaceStats(snapshot, publishedKey(previous)) ||
+      (snapshot.lastFiveRatedRapid[0]?.createdAt ?? 0) < (previous.lastFiveRatedRapid[0]?.createdAt ?? 0)) {
+      throw new Error('Rapid export regressed');
     }
-
-    const meWhite = game.players.white.id === id;
-    const meBlack = game.players.black.id === id;
-    if (meWhite === meBlack) {
-      continue;
-    }
-
-    const color = meWhite ? 'white' : 'black';
-    const opponent = meWhite ? game.players.black : game.players.white;
-    const me = meWhite ? game.players.white : game.players.black;
-    let result = 'draw';
-    if (game.winner === 'white' || game.winner === 'black') {
-      result = game.winner === color ? 'win' : 'loss';
-    }
-
-    out.push({
-      id: game.id,
-      url: `https://lichess.org/${game.id}`,
-      createdAt: game.createdAt,
-      result,
-      resultLabel: result === 'win' ? 'Win' : result === 'loss' ? 'Loss' : 'Draw',
-      status: game.status,
-      color,
-      opponent: opponent.name,
-      opponentRating: opponent.rating,
-      opponentProvisional: opponent.provisional,
-      ratingDiff: me.ratingDiff
-    });
-
-    if (out.length === 5) {
-      break;
-    }
+    snapshot.points = await rapidHistory(snapshot);
+    next = snapshot;
+  } catch {
+    console.warn('[lichess] Refresh unavailable. Using the verified Rapid snapshot.');
+    return previous;
   }
 
-  return out;
+  await mkdir('.cache', {recursive: true});
+  await atomicJSON(CACHE_PATH, next);
+  return next;
 }
 
-function gamesInExperimentWindow(games) {
-  return (games || []).filter(game => {
-    return game.rated && game.perf === 'rapid' && game.createdAt >= EXPERIMENT_START_MS;
-  });
-}
-
-function experimentScoreboard({currentRating, windowGames}) {
+function experimentScoreboard({currentRating, games}) {
   const ratingGain = TARGET_RATING - START_RATING;
   const hasCurrent = typeof currentRating === 'number';
   const progressPercent = hasCurrent && ratingGain !== 0 ? ((currentRating - START_RATING) / ratingGain) * 100 : null;
@@ -325,7 +100,7 @@ function experimentScoreboard({currentRating, windowGames}) {
     startRating: START_RATING,
     currentRating: hasCurrent ? currentRating : null,
     target: TARGET_RATING,
-    games: windowGames.length,
+    games,
     progressPercent,
     barPercent: progressPercent == null ? 0 : Math.min(Math.max(progressPercent, 0), 100),
     belowBarPercent: progressPercent != null && progressPercent < 0 ? Math.min(Math.abs(progressPercent), 100) : 0,
@@ -407,154 +182,33 @@ function buildOgChart(points) {
   });
 }
 
-function summarizeForLog(data) {
-  return {
-    username: data.username,
-    available: data.available,
-    perfs: {
-      rapid: data.perfs?.rapid ?? {},
-      puzzle: data.perfs?.puzzle ?? {}
-    },
-    count: data.count,
-    ratingHistory: data.ratingHistory.map(series => ({
-      name: series.name,
-      points: series.points.length,
-      last: series.points.at(-1) ?? null
-    })),
-    recentGames: data.recentGames.map(game => ({
-      id: game.id,
-      createdAt: game.createdAt,
-      status: game.status,
-      winner: game.winner
-    })),
-    lastFiveRatedRapid: data.lastFiveRatedRapid.map(game => ({
-      id: game.id,
-      result: game.result,
-      opponent: game.opponent
-    })),
-    rapidChart: data.rapidChart
-      ? {points: data.rapidChart.polyline.split(' ').length, last: data.rapidChart.last}
-      : null,
-    ogChart: data.ogChart
-      ? {points: data.ogChart.polyline.split(' ').length, last: data.ogChart.last}
-      : null,
-    scoreboard: data.scoreboard,
-    errors: data.errors
-  };
-}
-
 export default async function () {
-  const errors = [];
-  let user;
-  let ratingHistory = [];
-  let recentGames = [];
+  const snapshot = await currentSnapshot();
+  if (process.env.CONTEXT === 'production') await guardPublished(snapshot);
 
-  try {
-    user = await fetchLichess(`/api/user/${USERNAME}`);
-  } catch (error) {
-    const message = `user: ${error.message}`;
-    errors.push(message);
-    console.error('[lichess]', message);
-  }
-
-  try {
-    ratingHistory = convertRatingHistory(await fetchLichess(`/api/user/${USERNAME}/rating-history`));
-  } catch (error) {
-    const message = `rating-history: ${error.message}`;
-    errors.push(message);
-    console.error('[lichess]', message);
-  }
-
-  try {
-    const since = Math.max(user?.createdAt ?? GAMES_TIMESTAMP_MIN, GAMES_TIMESTAMP_MIN);
-    const until = Math.max(cacheAlignedUntil(), since);
-    const query = new URLSearchParams({
-      since: String(since),
-      until: String(until),
-      perfType: 'rapid',
-      max: String(GAMES_MAX),
-      moves: 'false'
-    });
-    const ndjson = await fetchLichess(`/api/games/user/${USERNAME}?${query}`, {
-      accept: 'application/x-ndjson',
-      type: 'text'
-    });
-    recentGames = parseNdjson(ndjson);
-  } catch (error) {
-    const status = httpStatus(error);
-    const message =
-      status === 404
-        ? 'games: 404 Not found. If this account’s games are private, Lichess hides the export. Check Display → Share your games on lichess.org, then rebuild.'
-        : `games: ${error.message}`;
-    errors.push(message);
-    console.error('[lichess]', message);
-  }
-
-  let experimentGames;
-  try {
-    const since = Math.max(EXPERIMENT_START_MS, GAMES_TIMESTAMP_MIN);
-    const until = Math.max(experimentUntil(), since);
-    const query = new URLSearchParams({
-      since: String(since),
-      until: String(until),
-      perfType: 'rapid',
-      rated: 'true',
-      max: String(GAMES_MAX),
-      moves: 'false'
-    });
-    const ndjson = await fetchLichess(`/api/games/user/${USERNAME}?${query}`, {
-      accept: 'application/x-ndjson',
-      type: 'text'
-    });
-    experimentGames = gamesInExperimentWindow(parseNdjson(ndjson));
-  } catch (error) {
-    const message = `experiment-games: ${error.message}`;
-    errors.push(message);
-    console.error('[lichess]', message);
-    experimentGames = gamesInExperimentWindow(recentGames);
-  }
-
-  let rapidPoints = rapidHistoryPoints(ratingHistory);
-  if (rapidPoints.length === 0) {
-    rapidPoints = rapidPointsFromGames(recentGames, user?.id);
-    if (rapidPoints.length) {
-      console.warn('[lichess] rating-history was empty; plotting Rapid from fetched games');
-    }
-  }
-  const currentRating = user?.perfs?.rapid?.rating;
-  const scoreboard = experimentScoreboard({
-    currentRating,
-    windowGames: experimentGames
+  const currentRating = snapshot.perfs.rapid.rating;
+  const {win, draw, loss} = snapshot.sinceRecord;
+  const scoreboard = experimentScoreboard({currentRating, games: win + draw + loss});
+  const rapidPoints = snapshot.points.map(point => {
+    const [year, month, day] = point.date.split('-').map(Number);
+    return {...point, year, month, day};
   });
-  const data = {
-    ...(user && typeof user === 'object' ? user : {}),
-    username: user?.username ?? USERNAME,
-    perfs: user?.perfs ?? emptyPerfs,
-    count: user?.count ?? emptyCount,
-    ratingHistory,
-    recentGames,
-    experimentGames,
-    lastFiveRatedRapid: lastFiveRatedRapid(recentGames, user?.id),
+
+  return {
+    ...snapshot,
+    username: USERNAME,
+    available: true,
+    scoreboard,
+    ratingChange: currentRating - START_RATING,
+    lastGame: snapshot.lastFiveRatedRapid[0],
+    publishedStats: publishedKey(snapshot),
     rapidChart: buildRapidChart(rapidPoints),
     ogChart: buildOgChart(rapidPoints),
     compareJson: JSON.stringify({
-      username: user?.username ?? USERNAME,
-      rating: typeof currentRating === 'number' ? currentRating : null,
-      games: user?.perfs?.rapid?.games ?? null,
-      points: rapidPoints.map(point => ({
-        year: point.year,
-        month: point.month,
-        day: point.day,
-        date: point.date,
-        rating: point.rating
-      }))
-    }),
-    scoreboard,
-    available: Boolean(user),
-    errors
+      username: USERNAME,
+      rating: currentRating,
+      games: snapshot.perfs.rapid.games,
+      points: rapidPoints
+    })
   };
-
-  console.log('[lichess] build data\n' + JSON.stringify(summarizeForLog(data), null, 2));
-
-  return data;
 }

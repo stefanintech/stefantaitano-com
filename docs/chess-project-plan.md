@@ -4,6 +4,12 @@ A `/chess` page on stefantaitano.com driven by the Lichess API, plus a tighter s
 
 **Status (1 Sep 2026):** Phases 0–6 are live on `main`. Phase 4b (auto-pick the latest study chapter) was skipped: the study JSON endpoints 404, so chapter swaps stay a `src/_data/study.json` edit. Blurb is still empty until Stefan supplies one.
 
+## Approved Chess sync
+
+Refresh the existing Rapid stats every 30 minutes at build time. Reconcile the bounded rated Rapid export with the profile count before publishing a record. Keep a verified snapshot for offline builds and preserve the chart and layout. The featured chapter starts at `SIFyPf3b/ornquEGW`. A host-side watch compares published stats and the featured chapter with the public Lichess exports and prepares private candidates for approval.
+
+Done when both pages render the verified record and repeated checks of a stale site produce one notification.
+
 This plan is written for **this repo**, not a generic Eleventy layout. Keep the existing folders, data files, OG pipeline, and `/now` Chess block. Extend them. Do not invent a parallel `_data/` at the repo root, a `_site/` output, or a second fetch stack.
 
 This plan is written for **this repo**, not a generic Eleventy layout. Keep the existing folders, data files, OG pipeline, and `/now` Chess block. Extend them. Do not invent a parallel `_data/` at the repo root, a `_site/` output, or a second fetch stack.
@@ -358,3 +364,15 @@ Phase 0 → 1 → 2 → 3 → 4 → 5 → 6
 Phases 1 and 2 together are a shippable page. Phase 3 is the small fun one. Phase 4 is where the page becomes something people return to, which is why the endpoint check at the top of it is worth doing before you commit to an approach.
 
 When `/chess/` exists, add it to `meta.tests.pa11y.customPaths` in `src/_data/meta.js`. That is the existing a11y list, not a new test runner.
+
+### Run the Chess watch on the host
+
+Copy `scripts/chess-watch.mjs` to the host as a standalone file. It uses Node 20 or newer. Run it once with an explicit private state directory, then schedule the same invocation every 30 minutes. Use one scheduled instance per directory.
+
+```sh
+/usr/bin/node /path/to/chess-watch.mjs --state-dir /path/to/private/chess-state
+```
+
+A stale page produces one notification for the pending stats and chapter. A failed verification leaves `candidate.json` intact and prints one error until a successful check. The watcher checks the published page on every run and stays quiet once it matches. `candidate.json` remains available for review after the page catches up. Its `snapshot` can refresh `src/_data/chessSnapshot.json` for offline builds. Its `study.detectedOn` records first detection. Confirm the actual annotation date before editing `src/_data/study.json` and refresh `src/_data/next2027ChessSnapshot.json` from the same chapter PGN for the homepage board.
+
+The build keeps its latest verified data in `.cache/chess-sync.json`. A production Netlify build also checks the published stats and fails if it would replace them with an older or inconsistent snapshot. Local and offline CI builds can use the checked-in snapshot.
