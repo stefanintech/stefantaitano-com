@@ -665,18 +665,17 @@ describe('map theme and polish', () => {
     assert.match(css, /--map-label-bg: var\(--bg\)/);
   });
 
-  it('follows the theme, shows focus, stays 44px, and adds no motion unless asked', () => {
+  it('follows the theme, shows focus, stays 44px, and adds no motion', () => {
     assert.match(css, /prefers-color-scheme: dark/);
     assert.match(css, /data-theme='dark'/);
     assert.match(css, /data-theme='light'/);
     assert.match(css, /focus-visible/);
     assert.match(css, /max\(2\.75rem, 44px\)/);
-    assert.match(css, /prefers-reduced-motion: no-preference/);
     assert.match(css, /checkins-map__inset/);
     assert.match(css, /@container checkins-map \(min-width: 58rem\)/);
     assert.match(css, /data-anchor='above'/);
     assert.match(css, /data-anchor='above-end'/);
-    assert.doesNotMatch(css, /@keyframes|animation:/);
+    assert.doesNotMatch(css, /@keyframes|\b(?:animation|transition)(?:-[\w-]+)?:/);
     assert.doesNotMatch(css, /#[0-9a-f]{3,8}/i);
   });
 });
