@@ -195,6 +195,7 @@ const experiment = {start: '2026-08-27', startRating: 963, target: 1200};
 const oldProfile = {...profile, perfs: {rapid: {rating: 979, games: 2}}};
 const oldGames = [draw, loss];
 const oldSnapshot = collectRapid(oldProfile, ndjson(oldGames), now - 3600000).snapshot;
+const productionContext = {deploy: {context: 'production', published: true}};
 const slotsFor = path => path.startsWith('/chess') ? ['scoreboard', 'compare', 'current'] : ['now'];
 
 function memoryStore() {
@@ -202,10 +203,12 @@ function memoryStore() {
     entry: null,
     writes: 0,
     attempts: [],
-    async getWithMetadata(key, options) {
+    async getWithMetadata(key, {type}) {
       assert.equal(key, 'snapshot');
-      assert.deepEqual(options, {type: 'json'});
-      return this.entry;
+      assert.ok(type === 'text' || type === 'json');
+      if (!this.entry) return null;
+      const text = this.entry.raw ?? JSON.stringify(this.entry.data);
+      return {data: type === 'text' ? text : JSON.parse(text), etag: this.entry.etag};
     },
     async setJSON(key, data, condition) {
       assert.equal(key, 'snapshot');
@@ -229,7 +232,9 @@ function api({user = profile, list = games} = {}) {
 }
 
 function publish(store, fetcher = api()) {
-  return createRapidPublisher({getStore: () => store, fallback: oldSnapshot, now: () => now, fetcher})();
+  return createRapidPublisher({getStore: () => store, fallback: oldSnapshot, now: () => now, fetcher})(
+    undefined, productionContext
+  );
 }
 
 async function staticPage(path, baseline = oldSnapshot, missingSlot) {
@@ -249,6 +254,34 @@ function serve(edge, path, html) {
     }
   })});
 }
+
+test('scheduled Rapid publication opens the store only for published production deploys', async () => {
+  const store = memoryStore();
+  let opens = 0;
+  const run = createRapidPublisher({
+    getStore: () => { opens++; return store; },
+    fallback: oldSnapshot,
+    now: () => now,
+    fetcher: api()
+  });
+  for (const context of [
+    undefined,
+    {},
+    {deploy: {context: 'production'}},
+    {deploy: {context: 'production', published: false}},
+    {deploy: {context: 'production', published: 'true'}},
+    {deploy: {published: true}},
+    {deploy: {context: 'deploy-preview', published: true}},
+    {deploy: {context: 'branch-deploy', published: true}}
+  ]) {
+    await run(undefined, context);
+  }
+  assert.equal(opens, 0);
+  assert.deepEqual(store.attempts, []);
+  await run(undefined, productionContext);
+  assert.equal(opens, 1);
+  assert.equal(store.writes, 1);
+});
 
 test('scheduled Rapid publication updates both server-rendered pages as a unit', async () => {
   const store = memoryStore();
@@ -345,12 +378,39 @@ test('Rapid Edge preserves fresh static pages and escapes store values', async (
   assert.equal(store.attempts.length, 0);
 });
 
+test('Rapid publisher repairs malformed snapshots using the ETag, even when fresh stats match the baseline', async () => {
+  const store = memoryStore();
+  store.entry = {raw: '{', etag: 'invalid-json'};
+  await publish(store, api({user: oldProfile, list: oldGames}));
+  assert.deepEqual(store.attempts, [{onlyIfMatch: 'invalid-json'}]);
+  assert.equal(publishedKey(store.entry.data), publishedKey(oldSnapshot));
+
+  store.entry = {data: {...snapshot(), points: [null]}, etag: 'invalid-snapshot'};
+  await publish(store);
+  assert.deepEqual(store.attempts.at(-1), {onlyIfMatch: 'invalid-snapshot'});
+  assert.equal(publishedKey(store.entry.data), publishedKey(snapshot()));
+});
+
+test('Rapid publisher leaves malformed data alone without a usable ETag or fresh baseline-compatible data', async () => {
+  const store = memoryStore();
+  for (const etag of [undefined, '', 1]) {
+    store.entry = {raw: '{', etag};
+    await publish(store);
+  }
+  store.entry = {raw: '{', etag: 'invalid-json'};
+  await publish(store, api({list: [draw, win]}));
+  const staleProfile = {...profile, perfs: {rapid: {rating: 979, games: 1}}};
+  await publish(store, api({user: staleProfile, list: [loss]}));
+  assert.deepEqual(store.attempts, []);
+  assert.equal(store.entry.raw, '{');
+});
+
 test('real Lichess scheduled refresh and local Eleventy HTML readback', {
   skip: !process.env.RAPID_TEST_BASELINE
 }, async () => {
   const baseline = JSON.parse(await readFile(process.env.RAPID_TEST_BASELINE, 'utf8'));
   const store = memoryStore();
-  await createRapidPublisher({getStore: () => store, fallback: baseline})();
+  await createRapidPublisher({getStore: () => store, fallback: baseline})(undefined, productionContext);
   assert.ok(store.entry, 'Lichess must return a verified extension of the supplied older snapshot');
   const edge = createRapidEdge(() => store);
   const expected = store.entry.data;
