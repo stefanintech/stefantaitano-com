@@ -341,6 +341,8 @@ export async function watch(stateDir, {fetcher = fetch, now = Date.now(), notify
     const studyUrl = `${ORIGIN}/api/study/${STUDY}`;
     const full = await getText(`${studyUrl}.pgn`, 'application/x-chess-pgn', fetcher);
     const site = readSite(await getText(SITE, 'text/html', fetcher));
+    const statsError = site.stats && statsReplacementError(snapshot, site.stats);
+    requireData(!statsError, statsError);
     // Start at the approved chapter. Preserve an equally recent or newer published choice.
     const {chapters, movetext: fullMovetext} = readChapters(full, ratedGames);
     const baseline = chapters.get(BASELINE);
@@ -363,12 +365,7 @@ export async function watch(stateDir, {fetcher = fetch, now = Date.now(), notify
     const stats = publishedKey(snapshot);
     mismatch = stats !== site.stats || study.chapterId !== site.chapter;
     if (mismatch) {
-      const currentFields = stats.split('/');
-      const publishedFields = site.stats?.split('/');
-      const sinceOnly = publishedFields?.length === currentFields.length &&
-        currentFields.slice(0, 9).every((value, i) => value === publishedFields[i]) &&
-        study.chapterId === site.chapter;
-      const key = sinceOnly ? `${stats}/${study.chapterId}:${site.stats}` : `${stats}/${study.chapterId}`;
+      const key = `${stats}/${study.chapterId}`;
       if (state.mismatch !== key) {
         const previous = (await readState(candidatePath)).study;
         const detectedOn = previous?.chapterId === study.chapterId && previous.gameId === study.gameId
@@ -377,8 +374,7 @@ export async function watch(stateDir, {fetcher = fetch, now = Date.now(), notify
         await atomicJSON(candidatePath, {snapshot, study: {...study, detectedOn}});
         await atomicJSON(statePath, {mismatch: key});
         const {rating, games} = snapshot.perfs.rapid;
-        const stale = sinceOnly ? 'Chess page experiment W/D/L is stale.' : 'Chess page is stale.';
-        notify(`${stale} Candidate ready: Rapid ${rating} (${games} games), chapter ${study.chapterId}.`);
+        notify(`Chess page is stale. Candidate ready: Rapid ${rating} (${games} games), chapter ${study.chapterId}.`);
         return;
       }
     }

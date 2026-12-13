@@ -177,11 +177,11 @@ test('watch initializes, dedupes stale data and errors, and verifies catch-up', 
   stale.sinceRecord.win--;
   await assert.rejects(guardPublished(snapshot(), async () => new Response(site.replace(publishedKey(snapshot()), publishedKey(stale)))), /experiment W\/D\/L/);
   site = site.replace(publishedKey(snapshot()), publishedKey(stale));
-  await run();
-  await run();
+  await run(now + 86400000);
+  await run(now + 86400000);
   assert.equal(output.length, 5);
-  assert.match(output.at(-1), /experiment W\/D\/L.*candidate ready/i);
-  assert.deepEqual(JSON.parse(await readFile(candidatePath, 'utf8')).snapshot.sinceRecord, snapshot().sinceRecord);
+  assert.equal(await readFile(candidatePath, 'utf8'), candidate);
+  assert.match(output.at(-1), /Chess sync paused: .*experiment W\/D\/L cannot extend the published record/i);
   site = '<div class="wrapper flow chess"></div>';
   await run();
   assert.equal(output.length, 6);
