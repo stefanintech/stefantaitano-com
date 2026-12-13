@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import test from 'node:test';
+import {minify} from 'html-minifier-terser';
+import {createRapidPublisher} from '../netlify/functions/rapid-publish.mjs';
+import {createRapidEdge} from '../netlify/edge-functions/rapid-pages.js';
+import {rapidMarker, renderRapid} from '../src/_lib/rapid-render.js';
 import {canReplaceStats, collectRapid, guardPublished, publishedKey, selectChapter, watch} from '../scripts/chess-watch.mjs';
 
 const createdAt = Date.parse('2025-01-01');
@@ -185,4 +189,185 @@ test('watch initializes, dedupes stale data and errors, and verifies catch-up', 
   site = '<div class="wrapper flow chess"></div>';
   await run();
   assert.equal(output.length, 6);
+});
+
+const experiment = {start: '2026-08-27', startRating: 963, target: 1200};
+const oldProfile = {...profile, perfs: {rapid: {rating: 979, games: 2}}};
+const oldGames = [draw, loss];
+const oldSnapshot = collectRapid(oldProfile, ndjson(oldGames), now - 3600000).snapshot;
+const slotsFor = path => path.startsWith('/chess') ? ['scoreboard', 'compare', 'current'] : ['now'];
+
+function memoryStore() {
+  return {
+    entry: null,
+    writes: 0,
+    attempts: [],
+    async getWithMetadata(key, options) {
+      assert.equal(key, 'snapshot');
+      assert.deepEqual(options, {type: 'json'});
+      return this.entry;
+    },
+    async setJSON(key, data, condition) {
+      assert.equal(key, 'snapshot');
+      this.attempts.push(condition);
+      if (this.entry ? condition.onlyIfMatch !== this.entry.etag : condition.onlyIfNew !== true) {
+        return {modified: false};
+      }
+      this.entry = {data, etag: String(++this.writes)};
+      return {modified: true};
+    }
+  };
+}
+
+function api({user = profile, list = games} = {}) {
+  return async url => {
+    const path = new URL(url).pathname;
+    if (path === '/api/user/Late2TheBoard') return new Response(JSON.stringify(user));
+    assert.equal(path, '/api/games/user/Late2TheBoard');
+    return new Response(ndjson(list));
+  };
+}
+
+function publish(store, fetcher = api()) {
+  return createRapidPublisher({getStore: () => store, fallback: oldSnapshot, now: () => now, fetcher})();
+}
+
+async function staticPage(path, baseline = oldSnapshot, missingSlot) {
+  const slots = slotsFor(path).filter(slot => slot !== missingSlot);
+  const between = '<section class="chess-study"><h2>Annotated game</h2><iframe src="https://lichess.org/study/embed/SIFyPf3b/ornquEGW?bg=auto"></iframe></section>';
+  return minify(`<!doctype html><html><body><main class="wrapper flow chess">
+    ${rapidMarker(baseline, experiment)}${slots.map(slot => renderRapid(slot, baseline, experiment) + (slot === 'scoreboard' ? between : '')).join('')}
+    <p id="unrelated">Dated notes and existing links.</p>
+  </main></body></html>`, {removeComments: true, collapseWhitespace: true, decodeEntities: true});
+}
+
+function serve(edge, path, html) {
+  return edge(new Request('https://example.com' + path), {next: async () => new Response(html, {
+    headers: {
+      'content-type': 'text/html', 'content-security-policy': 'upgrade-insecure-requests;',
+      'content-length': String(html.length), 'content-encoding': 'gzip', etag: 'static'
+    }
+  })});
+}
+
+test('scheduled Rapid publication updates both server-rendered pages as a unit', async () => {
+  const store = memoryStore();
+  const edge = createRapidEdge(() => store);
+  const chess = await staticPage('/chess/');
+  const nowPage = await staticPage('/now/');
+  assert.equal(await (await serve(edge, '/chess/', chess)).text(), chess);
+
+  await publish(store);
+  assert.equal(store.writes, 1);
+  assert.deepEqual(store.attempts, [{onlyIfNew: true}]);
+  assert.equal(store.entry.data.perfs.puzzle, undefined);
+  assert.equal(store.entry.data.lastFiveRatedRapid[0].players, undefined);
+  await publish(store);
+  assert.equal(store.attempts.length, 1);
+  const response = await serve(edge, '/chess/', chess);
+  for (const header of ['etag', 'content-length', 'content-encoding']) assert.equal(response.headers.get(header), null);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(response.headers.get('content-security-policy'), 'upgrade-insecure-requests;');
+  const html = await response.text();
+  assert.ok(html.includes('data-chess-stats="' + publishedKey(snapshot()) + '"'));
+  assert.match(html, /191 points to 1200/);
+  assert.match(html, /Rating change: <strong>\+46/);
+  assert.match(html, /Games since 27 Aug<\/dt><dd>2/);
+  assert.match(html, /Last synced: <time datetime="2026-12-13/);
+  assert.match(html, /Latest Rapid rating: 1009/);
+  assert.match(html, /chess-chart__line" fill="none" points="[\d., ]+"/);
+  assert.match(html, /"rating":1009,"games":3/);
+  assert.match(html, /https:\/\/lichess.org\/winAAAAA/);
+  assert.match(html, /https:\/\/lichess.org\/study\/embed\/SIFyPf3b\/ornquEGW\?bg=auto/);
+  assert.match(html, /Dated notes and existing links/);
+  assert.match(await (await serve(edge, '/now/', nowPage)).text(), /1W \/ 1D \/ 1L/);
+  assert.match(await (await serve(edge, '/now', nowPage)).text(), /1W \/ 1D \/ 1L/);
+  assert.equal(await serve(edge, '/', chess), undefined);
+  assert.equal(store.attempts.length, 1);
+  await guardPublished(oldSnapshot, async () => new Response(html));
+  await assert.rejects(guardPublished({...oldSnapshot, perfs: {rapid: {rating: 995, games: 1}}},
+    async () => new Response(html)), /game count/);
+});
+
+test('Rapid publisher preserves the last good record on regression, partial data, cache failure and races', async () => {
+  const store = memoryStore();
+  await Promise.all([publish(store), publish(store)]);
+  assert.deepEqual(store.attempts, [{onlyIfNew: true}, {onlyIfNew: true}]);
+  assert.equal(store.writes, 1);
+  const good = store.entry;
+  await publish(store, api({user: oldProfile, list: oldGames}));
+  await publish(store, api({list: [draw, win]}));
+  const subsequent = game('nextAAAA', '2026-12-12', 'white', 'resign', 'black', 1009, -20);
+  subsequent.createdAt = win.createdAt - 1000;
+  subsequent.lastMoveAt = win.lastMoveAt + 1000;
+  const nextProfile = {...profile, perfs: {rapid: {rating: 989, games: 4}}};
+  await publish(store, api({user: nextProfile, list: [...games, subsequent]}));
+  await publish({...store, getWithMetadata: async () => { throw new Error('offline'); }});
+  assert.equal(store.entry, good);
+  assert.equal(store.attempts.length, 2);
+  subsequent.createdAt = win.createdAt + 1000;
+  await Promise.all([
+    publish(store, api({user: nextProfile, list: [...games, subsequent]})),
+    publish(store, api({user: nextProfile, list: [...games, subsequent]}))
+  ]);
+  assert.deepEqual(store.attempts.slice(2), [{onlyIfMatch: '1'}, {onlyIfMatch: '1'}]);
+  assert.equal(store.writes, 2);
+});
+
+test('Rapid Edge preserves fresh static pages and escapes store values', async () => {
+  const store = memoryStore();
+  const edge = createRapidEdge(() => store);
+  const chess = await staticPage('/chess/');
+  const nowPage = await staticPage('/now/');
+  const offline = createRapidEdge(() => { throw new Error('offline'); });
+  assert.equal(await (await serve(offline, '/chess/', chess)).text(), chess);
+
+  store.entry = {data: {...snapshot(), points: [null]}, etag: '1'};
+  assert.equal(await (await serve(edge, '/chess/', chess)).text(), chess);
+  assert.equal(await (await serve(edge, '/now/', nowPage)).text(), nowPage);
+  store.entry.data = oldSnapshot;
+  for (const path of ['/chess/', '/now/']) {
+    const fresh = await staticPage(path, snapshot());
+    assert.equal(await (await serve(edge, path, fresh)).text(), fresh);
+  }
+
+  const attack = snapshot();
+  attack.lastFiveRatedRapid[0].opponent = '</td><script>alert(1)</script>';
+  store.entry.data = attack;
+  const html = await (await serve(edge, '/chess/', chess)).text();
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.match(html, /&lt;\/td&gt;&lt;script&gt;alert\(1\)/);
+  const incomplete = await staticPage('/chess/', oldSnapshot, 'compare');
+  assert.equal(await (await serve(edge, '/chess/', incomplete)).text(), incomplete);
+
+  attack.lastFiveRatedRapid[0].url = 'javascript:alert(1)';
+  assert.equal(await (await serve(edge, '/chess/', chess)).text(), chess);
+  assert.equal(store.attempts.length, 0);
+});
+
+test('real Lichess scheduled refresh and local Eleventy HTML readback', {
+  skip: !process.env.RAPID_TEST_BASELINE
+}, async () => {
+  const baseline = JSON.parse(await readFile(process.env.RAPID_TEST_BASELINE, 'utf8'));
+  const store = memoryStore();
+  await createRapidPublisher({getStore: () => store, fallback: baseline})();
+  assert.ok(store.entry, 'Lichess must return a verified extension of the supplied older snapshot');
+  const edge = createRapidEdge(() => store);
+  const expected = store.entry.data;
+  for (const path of ['/chess/', '/now/']) {
+    const output = process.env.RAPID_TEST_OUTPUT ?? new URL('../dist', import.meta.url).pathname;
+    const built = await readFile(join(output, path, 'index.html'), 'utf8');
+    assert.match(built, /<!--!rapid-base:/);
+    // Rebase only the local fixture to simulate an already deployed, older build.
+    let stale = built.replace(/<!--!rapid-base:[^>]+-->/, () => rapidMarker(baseline, experiment));
+    for (const slot of slotsFor(path)) {
+      const pattern = new RegExp(`<!--!rapid:${slot}-->[\\s\\S]*?<!--!rapid:/${slot}-->`);
+      assert.match(stale, pattern);
+      stale = stale.replace(pattern, () => renderRapid(slot, baseline, experiment));
+    }
+    const refreshed = await (await serve(edge, path, stale)).text();
+    assert.ok(refreshed.includes(renderRapid(path === '/now/' ? 'now' : 'current', expected, experiment)));
+    assert.match(refreshed, /<!--!rapid-base:/);
+  }
+  assert.equal(store.writes, 1);
 });

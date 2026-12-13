@@ -1,9 +1,9 @@
 {
   "perfs": {
     "rapid": {
-      "rating": 1009,
-      "games": 49,
-      "prov": true
+      "rating": 979,
+      "games": 50,
+      "prov": false
     },
     "puzzle": {
       "rating": 1454,
@@ -13,14 +13,26 @@
   "record": {
     "win": 26,
     "draw": 1,
-    "loss": 22
+    "loss": 23
   },
   "sinceRecord": {
     "win": 5,
     "draw": 0,
-    "loss": 3
+    "loss": 4
   },
   "lastFiveRatedRapid": [
+    {
+      "id": "AAPhiBb9",
+      "createdAt": 1797148594936,
+      "result": "loss",
+      "color": "black",
+      "url": "https://lichess.org/AAPhiBb9",
+      "resultLabel": "Loss",
+      "opponent": "Vivian8089",
+      "opponentRating": 1027,
+      "opponentProvisional": false,
+      "ratingDiff": -30
+    },
     {
       "id": "2B9mGliD",
       "createdAt": 1797116531232,
@@ -68,18 +80,6 @@
       "opponentRating": 872,
       "opponentProvisional": false,
       "ratingDiff": 23
-    },
-    {
-      "id": "p9xO9pyk",
-      "createdAt": 1788116430811,
-      "result": "win",
-      "color": "white",
-      "url": "https://lichess.org/p9xO9pyk",
-      "resultLabel": "Win",
-      "opponent": "sareogur",
-      "opponentRating": 901,
-      "opponentProvisional": false,
-      "ratingDiff": 27
     }
   ],
   "points": [
@@ -278,7 +278,11 @@
     {
       "date": "2026-12-12",
       "rating": 1009
+    },
+    {
+      "date": "2026-12-13",
+      "rating": 979
     }
   ],
-  "syncedAt": "2026-12-13T04:23:17.166Z"
+  "syncedAt": "2026-12-13T19:26:29.095Z"
 }

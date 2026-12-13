@@ -31,7 +31,8 @@ redirectFrom:
     <h2 id="now-playing">Playing</h2>
     <p>Deadlock on PC and Slay the Spire on Nintendo Switch 2.</p>
     {% if lichess.record %}
-      <p>Rated Rapid record: <strong>{{ lichess.record.win }}W / {{ lichess.record.draw }}D / {{ lichess.record.loss }}L</strong></p>
+      {{ lichess | rapidMarker(experiment) | safe }}
+      {{ "now" | renderRapid(lichess, experiment) | safe }}
     {% endif %}
   </section>
 </div>

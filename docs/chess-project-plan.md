@@ -4,7 +4,23 @@ A `/chess` page on stefantaitano.com driven by the Lichess API, plus a tighter s
 
 **Status (1 Sep 2026):** Phases 0–6 are live on `main`. Phase 4b (auto-pick the latest study chapter) was skipped: the study JSON endpoints 404, so chapter swaps stay a `src/_data/study.json` edit. Blurb is still empty until Stefan supplies one.
 
-## Approved Chess sync
+## Approved phase — Automatic Rapid publication
+
+Publish verified Rapid data at :23 and :53 UTC. The scheduled Netlify function reuses the public profile and bounded games fetch, checks continuity against the checked-in and stored records, and writes one Rapid snapshot to a strong site-wide Blob store with an ETag precondition. The host watch continues at :00 and :30.
+
+Serve the Rapid fragments of `/chess/` and the record on `/now/` from the same verified snapshot. Use the deployed Eleventy fragments when the store is unavailable or the deployed data is fresher. Keep a separate static marker for the build regression guard.
+
+**Done when** a scheduled invocation updates both pages without a rebuild or per-game edit, and integration tests show that partial, regressing, unchanged and racing updates preserve the last good result. The study, home page, layout and existing comparison controls stay in place.
+
+For local readback, use a local Eleventy build in `dist/` and the pre-refresh snapshot from the base revision. The opt-in test calls the real public Lichess endpoints, runs the scheduled handler with an in-memory store, and serves both local pages through the Edge handler. Use an older verified snapshot that the current Lichess data can extend.
+
+```sh
+git show 1526a60:src/_data/chessSnapshot.json > .rapid-test-baseline.json
+RAPID_TEST_BASELINE=.rapid-test-baseline.json node --test --test-name-pattern='real Lichess' test/chess-sync.test.js
+rm .rapid-test-baseline.json
+```
+
+## Original Chess sync
 
 Refresh the existing Rapid stats every 30 minutes at build time. Reconcile the bounded rated Rapid export with the profile count before publishing a record. Keep a verified snapshot for offline builds and preserve the chart and layout. The featured chapter starts at `SIFyPf3b/ornquEGW`. A host-side watch compares published stats and the featured chapter with the public Lichess exports and prepares private candidates for approval.
 
@@ -375,4 +391,4 @@ Copy `scripts/chess-watch.mjs` to the host as a standalone file. It uses Node 20
 
 A stale page produces one notification for the pending stats and chapter. A failed verification leaves `candidate.json` intact and prints one error until a successful check. The watcher checks the published page on every run and stays quiet once it matches. `candidate.json` remains available for review after the page catches up. Its `snapshot` can refresh `src/_data/chessSnapshot.json` for offline builds. Its `study.detectedOn` records first detection. Confirm the actual annotation date before editing `src/_data/study.json` and refresh `src/_data/next2027ChessSnapshot.json` from the same chapter PGN for the homepage board.
 
-The build keeps its latest verified data in `.cache/chess-sync.json`. A production Netlify build also checks the published stats and fails if it would replace them with an older or inconsistent snapshot. Local and offline CI builds can use the checked-in snapshot.
+The build keeps its latest verified data in `.cache/chess-sync.json`. A production Netlify build checks the deployed static marker and fails if its fallback would regress. The host watch reads the public scoreboard marker, including Edge updates. Local and offline CI builds can use the checked-in snapshot.

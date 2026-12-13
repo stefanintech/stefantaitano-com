@@ -1,3 +1,4 @@
+import {rapidMarker, renderRapid} from './src/_lib/rapid-render.js';
 /**
  * Most adjustments must be made in `./src/_config/*`
  *
@@ -112,6 +113,8 @@ export default async function (eleventyConfig) {
   eleventyConfig.addDataExtension('yaml', contents => yaml.load(contents));
 
   // --------------------- Filters
+  eleventyConfig.addFilter('rapidMarker', rapidMarker);
+  eleventyConfig.addFilter('renderRapid', renderRapid);
   eleventyConfig.addFilter('toIsoString', filters.toISOString);
   eleventyConfig.addFilter('formatDate', filters.formatDate);
   eleventyConfig.addFilter('formatDateUtc', filters.formatDateUtc);
