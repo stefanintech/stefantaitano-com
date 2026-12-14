@@ -4,17 +4,15 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import yaml from 'js-yaml';
 import {atomicJSON, CACHE_MS, canReplaceStats, fetchRapid, getText, guardPublished, publishedKey} from '../../scripts/chess-watch.mjs';
+import {experimentScoreboard, plotRatingCurve, rapidPoints} from '../_lib/rapid-render.js';
 
 dayjs.extend(utc);
 
-const USERNAME = 'Late2TheBoard';
 const CACHE_PATH = '.cache/chess-sync.json';
 const readData = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 const experiment = yaml.load(readData('experiment.yaml'));
 const fallback = JSON.parse(readData('chessSnapshot.json'));
 const EXPERIMENT_START = dayjs.utc(experiment.start).startOf('day');
-const TARGET_RATING = Number(experiment.target);
-const START_RATING = Number(experiment.startRating);
 
 async function rapidHistory(snapshot) {
   try {
@@ -75,105 +73,6 @@ async function currentSnapshot() {
   return next;
 }
 
-function experimentScoreboard({currentRating, games}) {
-  const ratingGain = TARGET_RATING - START_RATING;
-  const hasCurrent = typeof currentRating === 'number';
-  const progressPercent = hasCurrent && ratingGain !== 0 ? ((currentRating - START_RATING) / ratingGain) * 100 : null;
-  const belowStart = hasCurrent ? currentRating < START_RATING : false;
-
-  let status = null;
-  let statusLine = 'Lichess didn’t return a Rapid rating this build.';
-
-  if (hasCurrent) {
-    if (currentRating >= TARGET_RATING) {
-      status = 'done';
-      statusLine = `Reached ${TARGET_RATING}.`;
-    } else {
-      status = 'climbing';
-      const pointsToGo = TARGET_RATING - currentRating;
-      statusLine = `${pointsToGo} point${pointsToGo === 1 ? '' : 's'} to ${TARGET_RATING}. No deadline.`;
-    }
-  }
-
-  return {
-    start: EXPERIMENT_START.format('YYYY-MM-DD'),
-    startRating: START_RATING,
-    currentRating: hasCurrent ? currentRating : null,
-    target: TARGET_RATING,
-    games,
-    progressPercent,
-    barPercent: progressPercent == null ? 0 : Math.min(Math.max(progressPercent, 0), 100),
-    belowBarPercent: progressPercent != null && progressPercent < 0 ? Math.min(Math.abs(progressPercent), 100) : 0,
-    belowStart,
-    status,
-    statusLine,
-    progressLabel:
-      progressPercent == null
-        ? null
-        : `${Number.isInteger(progressPercent) ? progressPercent : progressPercent.toFixed(1)}%`
-  };
-}
-
-function plotRatingCurve(points, {width, height, pad}) {
-  if (!Array.isArray(points) || points.length === 0) {
-    return null;
-  }
-
-  const innerW = width - pad.left - pad.right;
-  const innerH = height - pad.top - pad.bottom;
-  const ratings = points.map(point => point.rating);
-  const minRating = Math.min(...ratings);
-  const maxRating = Math.max(...ratings);
-  const yMin = Math.floor((minRating - 10) / 50) * 50;
-  const yMax = Math.ceil((maxRating + 10) / 50) * 50;
-  const ySpan = Math.max(yMax - yMin, 1);
-  const times = points.map(point => Date.UTC(point.year, point.month - 1, point.day));
-  const tMin = times[0];
-  const tMax = times[times.length - 1];
-  const tSpan = Math.max(tMax - tMin, 1);
-
-  const plotted = points.map((point, index) => {
-    const x = pad.left + ((times[index] - tMin) / tSpan) * innerW;
-    const y = pad.top + ((yMax - point.rating) / ySpan) * innerH;
-    return {
-      date: point.date,
-      rating: point.rating,
-      x: Math.round(x * 10) / 10,
-      y: Math.round(y * 10) / 10
-    };
-  });
-
-  const last = plotted.at(-1);
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const firstPoint = points[0];
-  const lastPoint = points.at(-1);
-
-  return {
-    width,
-    height,
-    pad,
-    minRating,
-    maxRating,
-    yMin,
-    yMax,
-    firstDate: plotted[0].date,
-    lastDate: last.date,
-    firstLabel: `${monthNames[firstPoint.month - 1]} ${firstPoint.year}`,
-    lastLabel: `${monthNames[lastPoint.month - 1]} ${lastPoint.year}`,
-    lastDisplay: `${lastPoint.day} ${monthNames[lastPoint.month - 1]} ${lastPoint.year}`,
-    polyline: plotted.map(point => `${point.x},${point.y}`).join(' '),
-    last
-  };
-}
-
-function buildRapidChart(points) {
-  return plotRatingCurve(points, {
-    width: 720,
-    height: 280,
-    pad: {top: 28, right: 16, bottom: 40, left: 52}
-  });
-}
-
 function buildOgChart(points) {
   return plotRatingCurve(points, {
     width: 1200,
@@ -186,29 +85,11 @@ export default async function () {
   const snapshot = await currentSnapshot();
   if (process.env.CONTEXT === 'production') await guardPublished(snapshot);
 
-  const currentRating = snapshot.perfs.rapid.rating;
   const {win, draw, loss} = snapshot.sinceRecord;
-  const scoreboard = experimentScoreboard({currentRating, games: win + draw + loss});
-  const rapidPoints = snapshot.points.map(point => {
-    const [year, month, day] = point.date.split('-').map(Number);
-    return {...point, year, month, day};
-  });
-
   return {
     ...snapshot,
-    username: USERNAME,
     available: true,
-    scoreboard,
-    ratingChange: currentRating - START_RATING,
-    lastGame: snapshot.lastFiveRatedRapid[0],
-    publishedStats: publishedKey(snapshot),
-    rapidChart: buildRapidChart(rapidPoints),
-    ogChart: buildOgChart(rapidPoints),
-    compareJson: JSON.stringify({
-      username: USERNAME,
-      rating: currentRating,
-      games: snapshot.perfs.rapid.games,
-      points: rapidPoints
-    })
+    scoreboard: experimentScoreboard({currentRating: snapshot.perfs.rapid.rating, games: win + draw + loss}, experiment),
+    ogChart: buildOgChart(rapidPoints(snapshot))
   };
 }

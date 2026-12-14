@@ -306,8 +306,10 @@ function readSite(html) {
 }
 
 export async function guardPublished(snapshot, fetcher = fetch) {
-  const site = readSite(await getText(SITE, 'text/html', fetcher));
-  const error = site.stats && statsReplacementError(snapshot, site.stats);
+  const html = await getText(SITE, 'text/html', fetcher);
+  const site = readSite(html);
+  const staticStats = html.match(/<!--!rapid-base:([0-9A-Za-z/-]+);/)?.[1] ?? site.stats;
+  const error = staticStats && statsReplacementError(snapshot, staticStats);
   requireData(!error, error);
 }
 
@@ -393,17 +395,15 @@ export async function watch(stateDir, {fetcher = fetch, now = Date.now(), notify
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (import.meta.url?.startsWith('file:') && process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const [, , option, stateDir, ...extra] = process.argv;
   if (option !== '--state-dir' || !stateDir || extra.length) {
     console.error('Usage: node chess-watch.mjs --state-dir /path/to/private/state');
     process.exitCode = 2;
   } else {
-    try {
-      await watch(resolve(stateDir));
-    } catch {
+    watch(resolve(stateDir)).catch(() => {
       console.error('Chess watch could not read or write its state.');
       process.exitCode = 1;
-    }
+    });
   }
 }
