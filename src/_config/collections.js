@@ -8,7 +8,7 @@ export const getAllPosts = collection => {
 
 /**
  * Newest first. Eleventy's default is oldest first, then input path A→Z, and
- * `.reverse()` flips both. A date-plus-slug file (`2026-10-20-family-hub.md`)
+ * `.reverse()` flips both. A date-plus-slug file (`2026-10-20-photo-frame.md`)
  * sorts before `2026-10-20.md` because the hyphen comes before the dot, so
  * reversing would put the older same-day note on top. Break the tie A→Z
  * instead. Days that have one file keep the order `.reverse()` produced.

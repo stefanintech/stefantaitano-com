@@ -93,9 +93,9 @@ describe('compareNowEntries', () => {
 
   it('puts a same-day date-plus-slug file above the plain date file', () => {
     const plain = entry('./src/now-entries/2026-10-20.md', '2026-10-20');
-    const slug = entry('./src/now-entries/2026-10-20-family-hub.md', '2026-10-20');
+    const slug = entry('./src/now-entries/2026-10-20-photo-frame.md', '2026-10-20');
     assert.deepEqual([plain, slug].sort(compareNowEntries).map(item => item.inputPath), [
-      './src/now-entries/2026-10-20-family-hub.md',
+      './src/now-entries/2026-10-20-photo-frame.md',
       './src/now-entries/2026-10-20.md'
     ]);
   });
@@ -110,8 +110,8 @@ describe('nowAnchor', () => {
 
   it('adds the slug when two notes share a day', () => {
     assert.equal(
-      nowAnchor({date: new Date('2026-10-20T00:00:00.000Z'), fileSlug: 'family-hub'}),
-      'now-2026-10-20-family-hub'
+      nowAnchor({date: new Date('2026-10-20T00:00:00.000Z'), fileSlug: 'photo-frame'}),
+      'now-2026-10-20-photo-frame'
     );
   });
 });

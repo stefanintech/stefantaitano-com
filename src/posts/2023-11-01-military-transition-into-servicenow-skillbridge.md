@@ -9,7 +9,7 @@ related:
     url: /articles/creating-my-new-website-in-2026/
 ---
 
-It feels like crunchtime right now. I currently have a lot of thoughts running through my mind every second of the day. Preparing to clear out the military, move my family temporarily to the west coast, all while being two weeks away from the ServiceNow training program.
+It feels like crunchtime right now. I've got a lot on my mind. I'm getting ready to leave the military, and the ServiceNow training program starts in two weeks.
 
 I’ve decided to document my journey on Medium because it's a platform I use often to read raw stories from writers and creators. It's also my way of embedding my “long form” of content, other than YouTube or a Podcast, which I have the urge to start a podcast, but maybe one day.
 
@@ -19,7 +19,7 @@ Overall, I’d love to share a timeline on how I got started in tech.
 
 Late 2021, living in South Korea, military contract is shortly coming to an end, and I have no clue what I’m going to do with my life. There were various jobs I considered such as electrician, plumber, HVAC, welding, the blue collar job. Working hard at first to one day own a company in the trades wasn’t a dream, but a means to an end.
 
-A friend, [jedcal](https://www.instagram.com/jedcal/), posted a popular video called “[Day in the Life of a Software Engineer (New York Edition)](https://www.youtube.com/watch?v=MFptcZb4YwM)”, and it went viral! I was hooked on the “lifestyle” he portrayed. Although, most folks show the good parts, it was a life I imagined, on top of having a family.
+A friend, [jedcal](https://www.instagram.com/jedcal/), posted a popular video called “[Day in the Life of a Software Engineer (New York Edition)](https://www.youtube.com/watch?v=MFptcZb4YwM)”, and it went viral! I was hooked on the “lifestyle” he portrayed. I know most folks only show the good parts, but I could picture myself doing that.
 
 This led me to go deep into learning about how to become a software engineer. I was sucked into the YouTube rabbit hole of finding videos from notable creators such as [Chris Sean](https://www.youtube.com/@RealChrisSean), [Dorian Develops](https://www.youtube.com/@DorianDevelops), [Michael White Dev](https://www.youtube.com/@MichaelWhiteDev), and [Jeremiah Peoples](https://www.youtube.com/@JeremiahPeoples).
 
@@ -59,7 +59,7 @@ My goals are hefty for this cohort, but I’d love to share them for accountabil
 2. Earn Professional Scrum Master I (PSM 1)
 3. Earn ITIL v4
 
-I’m absolutely happy, excited, and nervous to be going through this training program because it's the bittersweet feeling of my chapter in the military coming to an end, and a new door opening up, not only for myself, but my family.
+I'm happy, excited, and nervous about starting this training program. It's bittersweet knowing my time in the military is coming to an end.
 
 I applaud you for making it this far! I will be posting my journey of breaking into tech, specifically ServiceNow, weekly with you folks! Thank you for taking the time to read and look forward to your thoughts and comments!
 
