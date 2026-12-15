@@ -1,0 +1,1 @@
+Update on the photo frame: it's ALIVE. I rooted it and turned it into a dashboard in one evening with Grok Bot. It shows the calendar and the weather, and at night it dims and rotates through NASA's Astronomy Picture of the Day. Honestly it was a blast to build.

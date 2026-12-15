@@ -44,7 +44,7 @@ Cheers to open source and to awesome maintainers who make it feel possible to co
 
 I also learned about Git's patch mode while working through the changes. I already forgot the exact combination of flags, which feels about right, but I remember thinking, "Wow, I need to use this every single time."
 
-Outside of the conference, I got to visit my sister and her boyfriend, explore a little bit of Vegas with family, eat some casino floor food, and spend time around Summerlin, somewhere I had never been before. I did not do any gambling. I did get to watch the sunset over the mountains on the west side, which was pretty awesome.
+Outside of the conference, I got to explore a little bit of Vegas, eat some casino floor food, and spend time around Summerlin, somewhere I had never been before. I did not do any gambling. I did get to watch the sunset over the mountains on the west side, which was pretty awesome. All of that made the trip feel like more than just a conference.
 
 All of that made the trip feel like more than just a conference.
 

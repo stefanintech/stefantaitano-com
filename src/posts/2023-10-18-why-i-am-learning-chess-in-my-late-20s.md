@@ -9,13 +9,11 @@ related:
     url: /articles/how-i-started-moving-off-google/
 ---
 
-I never cared about chess. I saw it as a hobby for grandpas in parks or gifted kids in school. Now I spend my nights studying pawn moves and knight strategies between changing diapers for my two children.
+I never cared about chess. I saw it as a hobby for grandpas in parks or gifted kids in school. Now I spend my nights studying pawn moves and knight strategies.
 
 ![A wooden chess board with pieces set up for a game](/assets/images/blog/chess-board.jpg)
 
 Photo by [Daniel Álvasd](https://unsplash.com/@danielalvasd?utm_source=medium&utm_medium=referral) on [Unsplash](https://unsplash.com/?utm_source=medium&utm_medium=referral)
-
-Chess feels nostalgic. It reminds me of begging my mom to play games I always lost.
 
 I don't play to become a grandmaster. I play for the challenge. I enjoy predicting moves, failing, and finding the occasional solution. "The Queen's Gambit" made the game look stylish, but the online community keeps me hooked. I spend hours on Reddit reading about the Sicilian Defense or laughing at memes about bishops.
 
