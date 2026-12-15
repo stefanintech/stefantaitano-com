@@ -6,7 +6,7 @@ permalink: /accessibility/index.html
 layout: page
 ---
 
-Accessibility means designing and building so that people with disabilities can use this site with fewer barriers. I care about that and try to improve the experience over time.
+If you have trouble using this site, email me at [{{ meta.creator.email }}](mailto:{{ meta.creator.email }}) or [open a GitHub issue](https://github.com/stefanintech/stefantaitano-com/issues). I generally reply within a week. {id=feedback}
 
 ## Conformance status
 
@@ -17,15 +17,6 @@ This site is built on the [Eleventy Excellent](https://github.com/madrilene/elev
 ## Testing
 
 The project includes **pa11y-ci** for automated checks. From the repository you can run `npm run test:a11y` after a local build setup (see `package.json` and `src/_data/meta.js` for configured paths). Automated tests do not catch every issue; manual testing and real-user feedback still matter.
-
-## Feedback
-
-If you run into a barrier on this site—keyboard navigation, screen readers, contrast, focus, or anything else—please tell me:
-
-- **Email**: {{ meta.creator.email }}
-- **GitHub**: [Open an issue](https://github.com/stefanintech/stefantaitano-com/issues) on the site repository (accessibility-related reports are welcome)
-
-I generally reply within **one week**.
 
 ---
 

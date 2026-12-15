@@ -2,13 +2,13 @@
 layout: base
 permalink: /ai/index.html
 title: How I Use AI
-description: How Stefan Taitano uses AI to start the day with one briefing and to watch for updates he doesn't want to keep checking.
+description: I get a briefing so I don't have to piece my week together myself.
 lastUpdated: '2026-11-19'
 ---
 
 <div class="wrapper flow ai-page">
   {% set kicker = "Personal AI" %}
-  {% set intro = "I use AI to start the day with one briefing and to watch for updates I don't want to keep checking." %}
+  {% set intro = description %}
   {% include "partials/page-intro.njk" %}
 
   {% for workflow in aiWorkflows.workflows %}
@@ -16,8 +16,7 @@ lastUpdated: '2026-11-19'
       <header class="ai-workflow__header flow">
         <h2 class="ai-workflow__title" id="{{ workflow.slug }}-title">{{ workflow.title }}</h2>
         <p class="ai-workflow__meta">
-          <span class="visually-hidden">Status: </span>
-          <span class="ai-status">{{ workflow.status }}</span>
+          <time class="ai-status" datetime="{{ aiWorkflows.updated }}">{{ aiWorkflows.updatedLabel }}</time>
           <span aria-hidden="true">·</span>
           <span class="visually-hidden">Tools: </span>
           {{ workflow.primaryTools | join(' + ') }}
@@ -110,7 +109,9 @@ lastUpdated: '2026-11-19'
               </div>
             {% endfor %}
           </div>
-          <p class="ai-rules__silence">{{ workflow.rules.silence }}</p>
+          {% if workflow.rules.silence %}
+            <p class="ai-rules__silence">{{ workflow.rules.silence }}</p>
+          {% endif %}
         </section>
       {% endif %}
 
@@ -162,12 +163,7 @@ lastUpdated: '2026-11-19'
     </ul>
   </section>
 
-  <section class="ai-section flow" aria-labelledby="ai-learning">
-    <h2 id="ai-learning" class="ai-section__title">What I'm learning</h2>
-    <p>{{ aiWorkflows.learning.intro }}</p>
-  </section>
-
-  <section class="ai-section ai-section--aside flow" aria-labelledby="ai-experiments">
+  <section class="ai-section ai-section--aside flow" id="ai-learning" aria-labelledby="ai-experiments">
     <h2 id="ai-experiments" class="ai-section__title">Earlier experiments</h2>
     <p>{{ aiWorkflows.experiments.intro }}</p>
     <ul class="ai-experiments" role="list">
