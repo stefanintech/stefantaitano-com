@@ -11,7 +11,7 @@ eleventyComputed:
 
 <div class="wrapper flow chess">
   {% set kicker = "Lichess Rapid" %}
-  {% set intro = "I'm trying to get my Rapid rating over " + experiment.target + ", without a deadline. Every number on this page comes from Lichess. I don't type them in." %}
+  {% set intro = "I'm trying to get my Rapid rating over " + experiment.target + ", without a deadline. My rating and game results come from Lichess." %}
   {% include "partials/page-intro.njk" %}
 
   {{ lichess | rapidMarker(experiment) | safe }}

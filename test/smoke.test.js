@@ -405,8 +405,8 @@ describe('crew section', () => {
 
   it('renders the heading, the sample note, and one card per crew.yaml member', () => {
     const html = section();
-    assert.match(html, /<h2\b[^>]*>\s*The crew\s*<\/h2>/);
-    assert.match(html, /Sample statuses, not live\./);
+    assert.match(html, /<h2\b[^>]*>\s*My setup in November 2026\s*<\/h2>/);
+    assert.match(html, /Here(?:'|&#39;)s how I split up the work back then\. The statuses are examples\./);
 
     const cards = [...html.matchAll(/<li\b[^>]*class="crew-card"[^>]*>([\s\S]*?)<\/li>/g)].map(match => match[1]);
     assert.equal(cards.length, 5);
@@ -770,8 +770,8 @@ describe('2027 home', () => {
       assert.match(now, new RegExp(`<h2\\b[^>]*>${heading}</h2>`));
     }
     assert.match(now, /I still write software for a living\./);
-    assert.match(now, /I(?:'|&#39;)m 23% through the Ruby course in The Odin Project(?:'|&#39;)s Full Stack Ruby on Rails path\./);
-    assert.match(now, /I(?:'|&#39;)m in week 4 of Obi Vincent(?:'|&#39;)s CrossLiftr\./);
+    assert.match(now, /On December 10, I was 23% through the Ruby course in The Odin Project(?:'|&#39;)s Full Stack Ruby on Rails path\./);
+    assert.match(now, /On December 10, I was in week 4 of Obi Vincent(?:'|&#39;)s CrossLiftr\./);
     assert.match(now, /I(?:'|&#39;)m tinkering with bots and automations in Hermes\. The site bot can now record a quick video of what changed\./);
     assert.match(now, /Deadlock on PC and Slay the Spire on Nintendo Switch 2\./);
     assert.match(now, /href="\/now\/archive\/"/);

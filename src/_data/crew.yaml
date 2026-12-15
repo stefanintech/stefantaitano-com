@@ -4,12 +4,12 @@
 # mood: neutral (default) | happy
 # avatar: an Open Bot Avatar definition (100x100 viewBox, one filled path, eye pair).
 # test/crew.test.js runs every avatar through validateAvatar.
-note: Sample statuses, not live.
+note: Here's how I split up the work back then. The statuses are examples.
 
 members:
   - slug: bolt
     name: bolt
-    job: Handles the code, and nothing merges without my OK.
+    job: Handled the code.
     state: working
     avatar:
       version: 1
@@ -21,7 +21,7 @@ members:
 
   - slug: inky
     name: inky
-    job: Drafts my posts and site copy for me to edit.
+    job: Drafted posts and site copy for me to edit.
     state: working
     avatar:
       version: 1
@@ -33,7 +33,7 @@ members:
 
   - slug: postcard
     name: postcard
-    job: Turns places I visit into check-ins on the map.
+    job: Turned places I visited into check-ins on the map.
     state: done
     mood: happy
     avatar:
@@ -46,7 +46,7 @@ members:
 
   - slug: imogen
     name: Imogen
-    job: Writes alt text so every image works with a screen reader.
+    job: Wrote alt text for the images.
     state: waiting
     avatar:
       version: 1
@@ -58,7 +58,7 @@ members:
 
   - slug: captain
     name: captain
-    job: Sends each job to the right bot.
+    job: Sent each job to the right bot.
     state: idle
     # Peaked cap: saucer crown, band with the eyes, drooping visor.
     # Holes: a diamond badge on the crown and a strap slit above the visor.

@@ -44,7 +44,7 @@ describe('crew data', () => {
   });
 
   it('says the statuses are samples', () => {
-    assert.equal(loadCrew().note, 'Sample statuses, not live.');
+    assert.equal(loadCrew().note, "Here's how I split up the work back then. The statuses are examples.");
   });
 
   it('has no em or en dashes in the crew copy', () => {

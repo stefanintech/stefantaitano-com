@@ -109,10 +109,9 @@ learning:
 
 experiments:
   intro: >
-    I started with a few Grok Bot projects. They're paused now, but they shaped
-    what I want from personal AI. The crew above still runs on Grok Bot, and my
-    own assistant, Hermes, runs on a small cloud server next to n8n, with
-    nightly backups and a watchdog that pings my phone if anything breaks.
+    I started with a few Grok Bot projects. By November, I was running Hermes on
+    a small cloud server alongside n8n, with nightly backups and a watchdog
+    that pinged my phone if anything broke.
   items:
     - name: Ms. Frizzle / Mr. Frizzle
       note: home assistant
