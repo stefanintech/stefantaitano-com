@@ -776,7 +776,7 @@ describe('2027 home', () => {
     assert.match(now, /Deadlock on PC and Slay the Spire on Nintendo Switch 2\./);
     assert.match(now, /href="\/now\/archive\/"/);
     assert.match(now, /<title>\s*Now\s*<\/title>/);
-    assert.match(now, /<meta name="description" content="What Stefan Taitano is focused on right now\."/);
+    assert.match(now, /<meta name="description" content="What I'm working on, learning and playing right now\."/);
     assert.match(now, /<link rel="canonical" href="https:\/\/stefantaitano.com\/now\/"/);
     assert.match(now, /<meta property="og:url" content="https:\/\/stefantaitano.com\/now\/"/);
     assert.equal(h1s(now)[0].includes('>Now<') || /<h1[^>]*>\s*Now\s*<\/h1>/.test(h1s(now)[0]), true);

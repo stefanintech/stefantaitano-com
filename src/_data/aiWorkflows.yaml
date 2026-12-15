@@ -1,12 +1,10 @@
 updated: '2026-11-19'
 updatedLabel: November 2026
 
-# Public status vocabulary: In use | Still tuning | Experimenting
 # src/pages/ai.njk renders only some of these fields. The rest is the workflow record.
 workflows:
   - slug: morning-briefing
-    title: The Morning Briefing
-    status: In use
+    title: Morning briefing
     category: Daily operations
     tools:
       - Hermes
@@ -19,7 +17,6 @@ workflows:
       - Email
       - Reminders
     question: What do I need to know and get done this week?
-    schedule: Around 7:00 AM
     sources:
       - Google Calendar
       - Apple Reminders
@@ -31,29 +28,18 @@ workflows:
       - What do I need to finish?
       - What forms, due dates, or action items need attention before the week is over?
     summary: >
-      Every morning around 7 AM, my own assistant, Hermes, gives me one
-      briefing that answers a simple question: what do I need to know and get
-      done this week?
+      I used to check Google Calendar, Apple Reminders, a paper calendar and
+      my email to figure out what I needed to get done that week.
     flow:
       - Calendar + email + reminders
       - Hermes
       - Morning briefing
     notes:
-      - heading: Why I built it
-        paragraphs:
-          - >
-            That information lived in Google Calendar, Apple Reminders, a paper
-            calendar, and email, and I was the one putting it together. Now the
-            briefing is the first thing I read in the morning.
-      - heading: Still tuning
-        paragraphs:
-          - >
-            Hermes is new, so I'm still tuning it. Calendar, reminders, and
-            email are still the source of truth.
+      - paragraphs:
+          - Calendar, reminders, and email are still the source of truth.
 
   - slug: delegating-attention
-    title: Delegating Attention
-    status: Still tuning
+    title: Tracking packages and returns
     category: Monitoring
     tools:
       - Hermes
@@ -70,10 +56,9 @@ workflows:
       - Appointments stay in Google Calendar.
       - Prices are not part of this.
     summary: >
-      Packages and orders all have their own notification streams. Hermes
-      checks my mail at 7:30 AM and 5:30 PM, and a separate tracker follows
-      orders and returns. Most of those checks are plain scripts, not AI. They
-      tell me when something needs my attention and stay quiet when it doesn't.
+      Hermes checked my email for shipping updates, and a separate tracker
+      followed orders and returns. Most of those checks were just scripts.
+      If nothing important changed, I didn't hear about it.
     flow:
       - Email
       - Hermes
@@ -87,25 +72,11 @@ workflows:
             - out for delivery
             - delivery problem
             - delivered
-      silence: If nothing important changed, stay silent.
     notes:
       - paragraphs:
           - >
-            Hermes isn't the source of truth. The carrier or store still is.
-            It's read-only, so it can't reply to anything for me.
-
-learning:
-  intro: >
-    The workflows that stuck all started with something I was already doing
-    by hand. What I want from them is pretty specific: check things so I don't
-    have to, remember where I left off, and stay quiet when nothing changed.
-  questions:
-    - what part requires repetitive attention
-    - what context I keep having to explain
-    - what information already exists in tools I use
-    - what should happen automatically
-    - when the system should stay silent
-    - where I still want to make the decision myself
+            I still had to check with the carrier or store for the latest update.
+            The email check was read-only, so it couldn't reply for me.
 
 experiments:
   intro: >

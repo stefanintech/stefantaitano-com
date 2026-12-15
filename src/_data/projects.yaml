@@ -1,9 +1,9 @@
 - title: Sticker Machine
-  description: Say or type a sticker idea, get a black-and-white coloring-page image, and print it as a 4x6 label on a Phomemo thermal printer.
+  description: I can hold a button on my phone, say "a happy sun" and print a 4-by-6-inch sticker. I can type the idea, too.
   status: Local app
   date: '2026'
-  challenge: Turn a typed or spoken idea into a black-and-white sticker you can color in.
-  result: A small Flask app with hold-to-talk from a phone, Gemini image generation, and direct CUPS printing to a Phomemo PM-241BT.
+  challenge: I wanted a black-and-white sticker I could color in.
+  result: Believe it or not, the printer was the easy part. My first prints clipped the sun rays, so I added a little white space around the edges.
   tech:
     - Python
     - Flask
@@ -12,11 +12,11 @@
   article: /articles/how-i-built-a-sticker-machine/
 
 - title: stefantaitano.com
-  description: The site you're on now. I built it with Eleventy so my writing, projects, and /now updates could live somewhere I control.
+  description: You're on it. I built this site with Eleventy.
   status: Live
   date: '2026'
-  challenge: Move my writing and current work out of scattered platforms and into one site I own.
-  result: A fast personal site with a /now page, social preview images, and an Atom feed.
+  challenge: My writing was scattered across different platforms, and I wanted a place I could control.
+  result: Now my posts, projects and /now updates live here. You can follow the posts in an Atom feed, too.
   tech:
     - Eleventy
     - Nunjucks
@@ -24,11 +24,11 @@
   repo: https://github.com/stefanintech/stefantaitano-com
 
 - title: Asteroids Game
-  description: A playable Asteroids clone I made while learning Python. It was my first real practice with classes, collision detection, and game state.
+  description: I made an Asteroids clone while I was learning Python.
   status: Learning project
   date: '2026'
-  challenge: Learn how Python objects work together by making something more interesting than another command-line exercise.
-  result: A playable game and a much better grasp of classes, movement, and collision handling.
+  challenge: I wanted to see how Python objects worked together, and I was ready to try something besides another command-line exercise.
+  result: This was my first real practice with classes, collision detection and game state.
   tech:
     - Python
   repo: https://github.com/stefanintech/asteroids-game

@@ -31,7 +31,7 @@ schema: PresentationDigitalDocument
   <section class="talk-message full | region" aria-labelledby="talk-message-title">
     <div class="wrapper talk-message__inner">
       <div class="flow">
-        <p class="handwritten">The idea I wanted to leave behind</p>
+        <p class="handwritten">From the talk</p>
         <h2 id="talk-message-title">{{ message }}</h2>
       </div>
     </div>
@@ -56,11 +56,7 @@ schema: PresentationDigitalDocument
   <section class="talk-about full | region" aria-labelledby="talk-about-title">
     <div class="wrapper flow prose">
       <h2 id="talk-about-title">About this talk</h2>
-      <p>{{ description }}</p>
-      <p>
-        {%- if youtubeId %}The recording is above. {% endif -%}
-        The slides are hosted here with the same animations and transitions I used at RubyConf.
-      </p>
+      <p>The slides are hosted here with the same animations and transitions I used at RubyConf.</p>
       <p><a href="{{ slidesUrl }}">Open the full presentation &rarr;</a></p>
     </div>
   </section>
