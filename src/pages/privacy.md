@@ -22,7 +22,7 @@ The chess study loads from Lichess, and the RubyConf recording uses YouTube. Tho
 
 **Check-ins**
 
-The [check-ins](/checkins/) page lists public places I've been, or just the city. It never shows people, and each check-in goes up at least a day after I was there. The check-in map shows cities, not exact locations. It doesn’t load third-party map scripts or tiles. Some check-ins have a picture of the place, one for day and one for night, with no people in it. Every picture is stripped of location and camera data before it's committed.
+The [check-ins](/checkins/) page lists public places I've been, or just the city. It never shows people, and I never post a check-in the same day I visit. The check-in map shows cities, not exact locations. It doesn’t load third-party map scripts or tiles. Some check-ins have a picture of the place, one for day and one for night, with no people in it. Every picture is stripped of location and camera data before it's committed.
 
 **How do I use data you send me?**
 

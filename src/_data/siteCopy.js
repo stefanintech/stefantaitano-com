@@ -32,7 +32,7 @@ export default {
 
   // Optional line under the /checkins/ heading.
   checkinsIntro:
-    "Places I've been, turned into little clay scenes. Each one goes up a day after I've left.",
+    "Places I've been, turned into little clay scenes. I never post them the same day.",
 
   // Caption under the /checkins/ map.
   checkinsMapCaption:
