@@ -38,7 +38,7 @@ redirectFrom:
 {%- set nowLine = (nowEntry.templateContent | firstBlock).html | teaser if nowEntry else '' %}
 
 <div class="home-hello">
-  <p class="home-para">{{ siteCopy.homeParagraph | fillDoors(siteCopy.homeDoors) | safe }}</p>
+  <p class="home-para">{{ siteCopy.homeGreeting | fillDoors | safe }} <span class="home-name">{{ siteCopy.homeName | fillDoors | safe }} <span class="home-wave" aria-hidden="true">👋🏽</span></span> {{ siteCopy.homeParagraph | fillDoors(siteCopy.homeDoors) | safe }}</p>
 
   {% include "next-2027/home-reveals.njk" %}
 </div>

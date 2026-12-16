@@ -3,8 +3,10 @@
 
 export default {
   // The home page paragraph. Each {key} becomes a link to the door with that key in homeDoors.
+  homeGreeting: "Hello friend, I'm",
+  homeName: 'Stefan.',
   homeParagraph:
-    "Hello friend, I'm Stefan. I built a {sticker} you can talk to, and I turn the places I visit into little {places}. I write software for a living, started playing {chess} in my late twenties, and most of {books} go through my ears. I {writing} now and then and send {letter} on the first Monday of every month. Here's what I'm {now}.",
+    "I built a {sticker} you can talk to, and I turn the places I visit into little {places}. I write software for a living, started playing {chess} in my late twenties, and most of {books} go through my ears. I {writing} now and then and send {letter} on the first Monday of every month. Here's what I'm {now}.",
 
   // The links in the home paragraph: the words that are underlined, and where they go.
   homeDoors: [

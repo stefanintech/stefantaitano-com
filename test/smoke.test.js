@@ -599,9 +599,10 @@ describe('2027 home', () => {
     // The paragraph is the page: the approved sentences, with these links in this order.
     const para = home.match(/<p class="home-para">([\s\S]*?)<\/p>/);
     assert.ok(para, 'home has no paragraph');
+    assert.match(para[1], /<span\b[^>]* aria-hidden="true"[^>]*>👋🏽<\/span>/);
     assert.equal(
       para[1].replace(/<[^>]+>/g, ''),
-      "Hello friend, I'm Stefan. I built a sticker machine you can talk to, and I turn the places I visit into little clay scenes. I write software for a living, started playing chess in my late twenties, and most of my books go through my ears. I write things down now and then and send a letter on the first Monday of every month. Here's what I'm up to now."
+      "Hello friend, I'm Stefan. 👋🏽 I built a sticker machine you can talk to, and I turn the places I visit into little clay scenes. I write software for a living, started playing chess in my late twenties, and most of my books go through my ears. I write things down now and then and send a letter on the first Monday of every month. Here's what I'm up to now."
     );
     assert.deepEqual(
       [...para[1].matchAll(/<a href="([^"]+)" data-door="([a-z]+)"( rel="noopener")?>([^<]+)<\/a>/g)].map(link => link.slice(1)),
