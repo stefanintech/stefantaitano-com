@@ -364,6 +364,19 @@ describe('navigation budget controls', () => {
 });
 
 describe('built site', () => {
+  it('keeps Pa11y config out of production and covers the public sitemap plus slides', async () => {
+    assert.equal(existsSync(path.join(DIST, 'pa11y.json')), false);
+    const {pa11yUrls} = await import('../src/_config/filters/pa11y.js');
+    const xml = readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8');
+    const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname);
+    assert.ok(paths.includes('/now/archive/'));
+    assert.ok(paths.filter(route => /^\/articles\/[^/]+\/$/.test(route)).length >= 7);
+    const targets = pa11yUrls(paths.map(url => ({url})), {});
+    const expected = new Set([...paths, '/talks/rubyconf-2026/slides/']);
+    assert.ok(expected.size >= 24);
+    assert.deepEqual(targets.map(item => item.url), [...expected].map(route => 'http://localhost:8080' + route));
+  });
+
   it('has a dist/ build to read', () => {
     assert.ok(
       isFile(path.join(DIST, 'index.html')),

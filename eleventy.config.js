@@ -26,6 +26,7 @@ import {
   showInSitemap
 } from './src/_config/collections.js';
 import events from './src/_config/events.js';
+import {pa11yUrls} from './src/_config/filters/pa11y.js';
 import filters from './src/_config/filters.js';
 import plugins from './src/_config/plugins.js';
 import shortcodes from './src/_config/shortcodes.js';
@@ -175,6 +176,8 @@ export default async function (eleventyConfig) {
 
   if (process.env.ELEVENTY_ENV != 'test') {
     eleventyConfig.ignores.add('src/common/pa11y.njk');
+  } else {
+    eleventyConfig.addFilter('pa11yUrls', pa11yUrls);
   }
 
   // Local --serve has no Netlify functions runtime. Proxy the status

@@ -191,3 +191,67 @@ for (const options of [{supported: false}, {connection: {saveData: true}},
     assert.deepEqual(rules, []);
   });
 }
+
+test('Pa11y renders public sitemap routes once plus slides and respects runner policy', async () => {
+  const {default: nunjucks} = await import('nunjucks');
+  const meta = await import('../src/_data/meta.js');
+  const env = new nunjucks.Environment();
+  const template = readFileSync('src/common/pa11y.njk', 'utf8').split('---').slice(2).join('---');
+  const {pa11yUrls} = await import('../src/_config/filters/pa11y.js');
+  env.addFilter('pa11yUrls', pa11yUrls);
+  const slides = '/talks/rubyconf-2026/slides/';
+  const [axe, override] = meta.tests.pa11y.axePaths;
+  const page = (url, data = {}) => ({url, data});
+  const pages = [
+    page('/'), page('/now/archive/'), page('/articles/new/'), page('/'),
+    page('/checkins/', {pa11yRunners: ['htmlcs', 'axe']}),
+    page(axe), page(override, {pa11yRunners: ['htmlcs'], pa11yIgnore: ['example']}),
+    page('/draft/', {draft: true}), page('/private/', {private: true}),
+    page('/excluded/', {excludeFromSitemap: true}), page('/hidden/', {permalink: false}),
+    ...[false, '', '//host/', 'https://host/', '/a/../b/', '/%2e%2e/', '/a?b/', '/a#b/', '/feed.xml', '/\\host/'].map(url => page(url))
+  ];
+  const render = showInSitemap => JSON.parse(env.renderString(template, {meta, collections: {showInSitemap}}));
+  const {urls, defaults} = render(pages);
+  const origin = 'http://localhost:8080';
+  assert.deepEqual(urls.map(item => item.url), ['/', '/now/archive/', '/articles/new/', '/checkins/', axe, override, slides].map(path => origin + path));
+  assert.equal(defaults.standard, 'WCAG2AA');
+  assert.equal(urls[2].runners, undefined);
+  assert.deepEqual(urls[3].runners, ['htmlcs', 'axe']);
+  assert.deepEqual(urls[4].runners, ['htmlcs', 'axe']);
+  assert.deepEqual(urls[5], {url: origin + override, runners: ['htmlcs'], ignore: ['example']});
+  assert.deepEqual(render([...pages, page(slides)]).urls, urls);
+});
+
+test('archive code takes a tab stop only while overflowing, including after resize and font load', async () => {
+  const attributes = new Map();
+  const pre = {
+    scrollWidth: 605, clientWidth: 348,
+    setAttribute: (key, value) => attributes.set(key, value),
+    removeAttribute: key => attributes.delete(key)
+  };
+  const window = eventTarget();
+  const document = {
+    querySelectorAll: selector => {
+      assert.equal(selector, '.next-archive__notes pre');
+      return [pre];
+    },
+    fonts: {ready: Promise.resolve()}
+  };
+  loadComponent('archive-code', {document, window});
+  assert.equal(attributes.get('tabindex'), '0');
+  pre.clientWidth = 605;
+  await document.fonts.ready;
+  assert.equal(attributes.has('tabindex'), false);
+  pre.clientWidth = 348;
+  window.emit('resize');
+  assert.equal(attributes.get('tabindex'), '0');
+  pre.clientWidth = 800;
+  window.emit('resize');
+  assert.equal(attributes.has('tabindex'), false);
+  assert.match(readFileSync('src/pages/next-2027/now-archive.njk', 'utf8'), /src="\/assets\/scripts\/components\/archive-code\.js"/);
+});
+
+test('slide exit is the first link in a navigation landmark outside the scaled stage', () => {
+  const deck = readFileSync('src/assets/talks/rubyconf-2026/slides/index.html', 'utf8');
+  assert.match(deck, /<body>\s*<nav>\s*<a class="presentation-exit" href="\/talks\/rubyconf-2026\/"[^>]*>Exit presentation<\/a>\s*<\/nav>/);
+});
