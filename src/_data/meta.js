@@ -68,27 +68,6 @@ export const greenweb = {
 };
 export const tests = {
   pa11y: {
-    // keep customPaths empty if you want to test all pages
-    customPaths: [
-      '/',
-      '/now/',
-      '/chess/',
-      '/articles/',
-      '/talks/',
-      '/talks/rubyconf-2026/',
-      '/talks/rubyconf-2026/slides/',
-      '/projects/',
-      '/ai/',
-      '/bookshelf/',
-      '/resume/',
-      '/links/',
-      '/checkins/',
-      '/colophon/',
-      '/accessibility/',
-      '/privacy/',
-      '/articles/how-i-started-moving-off-google/',
-      '/articles/military-transition-into-the-servicenow-training-program/'
-    ],
     // These paths also run pa11y's built-in axe runner next to htmlcs, for checks htmlcs skips (heading-order).
     // Other pages stay htmlcs-only for now: axe flags existing contrast issues there (see the perf/a11y plan).
     axePaths: [

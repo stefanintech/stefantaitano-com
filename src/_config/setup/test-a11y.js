@@ -1,154 +1,65 @@
-// Runs the pa11y accessibility tests: `npm run test:a11y`.
-//
-// 1. Builds the site with ELEVENTY_ENV=test (`npm run pa11y:build`), which also writes dist/pa11y.json.
-// 2. Serves dist/ with `eleventy --serve --ignore-initial` on port 8080.
-// 3. Waits until http://localhost:8080/ answers.
-// 4. Runs pa11y-ci with ./dist/pa11y.json.
-// 5. Always stops the server (the whole process tree, on Windows too) and exits with pa11y-ci's code.
-//
-// Node built-ins only, so it behaves the same on Windows, macOS and Linux.
-
-import {spawn, spawnSync} from 'node:child_process';
+// npm run test:a11y — build the test-only config, then serve static output on loopback.
+import assert from 'node:assert/strict';
+import {execSync} from 'node:child_process';
+import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
-import http from 'node:http';
-import net from 'node:net';
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {createServer} from 'node:http';
+import pa11y from 'pa11y';
+import puppeteer from 'puppeteer';
+import send from 'send';
+import {origin, verifyTargets, visualChecks} from '../../../test/checks/browser.js';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const PORT = 8080;
-const BASE_URL = `http://localhost:${PORT}/`;
-const READY_TIMEOUT_MS = 60_000;
-const isWindows = process.platform === 'win32';
+execSync('npm run pa11y:build', {
+  stdio: 'inherit',
+  env: {...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --import=./test/checks/offline-build.js`}
+});
+const {defaults, urls} = JSON.parse(readFileSync('dist/pa11y.json', 'utf8'));
+verifyTargets(urls, readFileSync('dist/sitemap.xml', 'utf8'));
+assert.equal(defaults.standard, 'WCAG2AA');
 
-/** Absolute path to a package's bin script, read from its package.json. */
-function binPath(pkg, name) {
-  const pkgDir = path.join(root, 'node_modules', pkg);
-  const {bin} = JSON.parse(readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
-  return path.join(pkgDir, typeof bin === 'string' ? bin : bin[name]);
-}
+const server = createServer((req, res) => {
+  send(req, new URL(req.url, origin).pathname, {root: 'dist'}).pipe(res);
+});
+server.listen(8080, '127.0.0.1');
+await once(server, 'listening');
 
-/** Runs a command to completion with inherited stdio and resolves with its exit code. */
-function run(command, args, options = {}) {
-  return new Promise(resolve => {
-    const child = spawn(command, args, {cwd: root, stdio: 'inherit', ...options});
-    child.on('error', error => {
-      console.error(`[test:a11y] Could not start ${command}: ${error.message}`);
-      resolve(1);
+async function offlinePage(browser, check) {
+  const context = await browser.createBrowserContext();
+  try {
+    const page = await context.newPage();
+    await page.setRequestInterception(true);
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (url.origin === origin || ['data:', 'blob:'].includes(url.protocol)) return request.continue();
+      return request.abort();
     });
-    child.on('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)));
-  });
-}
-
-/** Resolves true if nothing is accepting connections on the port. */
-function portIsFree(port) {
-  return new Promise(resolve => {
-    const socket = net.connect({port, host: 'localhost'});
-    socket.once('connect', () => {
-      socket.destroy();
-      resolve(false);
-    });
-    socket.once('error', () => resolve(true));
-  });
-}
-
-/** Resolves true once BASE_URL answers, false on timeout or if the server exits first. */
-async function waitForServer(server) {
-  const deadline = Date.now() + READY_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    if (server.exitCode !== null || server.signalCode !== null) return false;
-    const ok = await new Promise(resolve => {
-      const req = http.get(BASE_URL, res => {
-        res.resume();
-        resolve(res.statusCode < 500);
-      });
-      req.setTimeout(2000, () => req.destroy());
-      req.on('error', () => resolve(false));
-    });
-    if (ok) return true;
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await check(page);
+  } finally {
+    await context.close();
   }
-  return false;
 }
 
-/** Stops the server and everything it started. Safe to call more than once. */
-function stopServer(server) {
-  if (!server || server.exitCode !== null || server.signalCode !== null) return Promise.resolve();
-  const exited = new Promise(resolve => server.once('exit', resolve));
-  if (isWindows) {
-    // /T kills the whole tree, /F forces it. taskkill waits for the kill itself.
-    spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], {stdio: 'ignore'});
-  } else {
-    // The server was spawned detached, so it leads its own process group: kill the group.
-    try {
-      process.kill(-server.pid, 'SIGTERM');
-    } catch {
-      // Already gone.
-    }
-    const force = setTimeout(() => {
-      try {
-        process.kill(-server.pid, 'SIGKILL');
-      } catch {
-        // Already gone.
-      }
-    }, 5000);
-    exited.then(() => clearTimeout(force));
-  }
-  return exited;
-}
-
-let server;
-
-async function main() {
-  // Same as before: a test-env build that writes dist/pa11y.json.
-  // `npm` is npm.cmd on Windows, which needs a shell. The arguments are fixed strings.
-  const buildCode = await run('npm', ['run', 'pa11y:build'], {shell: true});
-  if (buildCode !== 0) {
-    console.error(`[test:a11y] pa11y:build failed with exit code ${buildCode}.`);
-    return buildCode;
-  }
-
-  // eleventy-dev-server moves to another port if 8080 is taken, and pa11y.json points at 8080.
-  if (!(await portIsFree(PORT))) {
-    console.error(`[test:a11y] Port ${PORT} is already in use. Stop whatever is running there and try again.`);
-    return 1;
-  }
-
-  // Same as `pa11y:serve`, without the POSIX-only inline env var.
-  server = spawn(
-    process.execPath,
-    [binPath('@11ty/eleventy', 'eleventy'), '--serve', '--ignore-initial', `--port=${PORT}`],
-    {
-      cwd: root,
-      stdio: 'inherit',
-      env: {...process.env, ELEVENTY_ENV: 'test'},
-      detached: !isWindows
-    }
-  );
-  server.on('error', error => console.error(`[test:a11y] Could not start the server: ${error.message}`));
-
-  if (!(await waitForServer(server))) {
-    console.error(`[test:a11y] The server did not answer at ${BASE_URL} within ${READY_TIMEOUT_MS / 1000}s.`);
-    return 1;
-  }
-
-  return run(process.execPath, [binPath('pa11y-ci', 'pa11y-ci'), '--config', './dist/pa11y.json']);
-}
-
-// Ctrl+C or a CI cancel: stop the server before leaving.
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-  process.once(signal, async () => {
-    await stopServer(server);
-    process.exit(130);
-  });
-}
-
-let exitCode = 1;
+let browser;
 try {
-  exitCode = await main();
-} catch (error) {
-  console.error('[test:a11y]', error);
+  browser = await puppeteer.launch(defaults.chromeLaunchConfig);
+  for (const {url, ignore, runners} of urls) {
+    console.log(`Pa11y ${url} at 1280px`);
+    await offlinePage(browser, async page => {
+      // Navigate once, without waiting for network idle on pages with embeds.
+      await page.setViewport(pa11y.defaults.viewport);
+      const response = await page.goto(url, {timeout: 30000});
+      assert.equal(response.status(), 200, url);
+      assert.equal(page.url(), url);
+      await page.evaluate(async () => { await globalThis.document.fonts.ready; });
+      const {issues} = await pa11y(url, {
+        ...defaults, browser, page, ignoreUrl: true, timeout: 30000,
+        runners: runners ?? pa11y.defaults.runners, ignore: [...defaults.ignore, ...ignore]
+      });
+      assert.equal(issues.length, 0, [url, ...issues.map(i => `${i.code} ${i.selector} ${i.message}`)].join('\n'));
+    });
+  }
+  await offlinePage(browser, visualChecks);
 } finally {
-  await stopServer(server);
+  server.close();
+  await browser?.close();
 }
-process.exit(exitCode);

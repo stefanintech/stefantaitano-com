@@ -13,6 +13,8 @@ import {parse, parseFragment} from 'parse5';
 // The crew data and vendor checks need no build, but run with npm run smoke.
 import './crew.test.js';
 import './checks/home-preview.js';
+import './checks/publishing.test.js';
+import {checkBuild} from './checks/publishing.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -364,6 +366,21 @@ describe('navigation budget controls', () => {
 });
 
 describe('built site', () => {
+  it('checks public links, images, feeds and Rapid results', () => checkBuild(DIST));
+
+  it('keeps Pa11y config out of production and covers the public sitemap plus slides', async () => {
+    assert.equal(existsSync(path.join(DIST, 'pa11y.json')), false);
+    const {pa11yUrls} = await import('../src/_config/filters/pa11y.js');
+    const xml = readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8');
+    const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname);
+    assert.ok(paths.includes('/now/archive/'));
+    assert.ok(paths.filter(route => /^\/articles\/[^/]+\/$/.test(route)).length >= 7);
+    const targets = pa11yUrls(paths.map(url => ({url})), {});
+    const expected = new Set([...paths, '/talks/rubyconf-2026/slides/']);
+    assert.ok(expected.size >= 24);
+    assert.deepEqual(targets.map(item => item.url), [...expected].map(route => 'http://localhost:8080' + route));
+  });
+
   it('has a dist/ build to read', () => {
     assert.ok(
       isFile(path.join(DIST, 'index.html')),
