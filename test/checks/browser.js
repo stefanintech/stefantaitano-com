@@ -1,0 +1,142 @@
+/* global document, getComputedStyle, location, requestAnimationFrame */
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import {tests} from '../../src/_data/meta.js';
+
+export const origin = 'http://localhost:8080';
+const slides = '/talks/rubyconf-2026/slides/';
+const archive = '/now/archive/';
+
+export function verifyTargets(urls, sitemap) {
+  const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname);
+  for (const route of ['/', archive, '/chess/', '/checkins/']) assert.ok(paths.includes(route), route);
+  const expected = [...new Set([...paths, slides])].map(route => origin + route);
+  assert.deepEqual(urls.map(item => item.url).sort(), expected.sort());
+  for (const {url, runners = ['htmlcs']} of urls) {
+    assert.ok(runners.includes('htmlcs'), url + ' missing htmlcs');
+    if (['/checkins/', ...tests.pa11y.axePaths].includes(new URL(url).pathname)) {
+      assert.ok(runners.includes('axe'), url + ' missing axe');
+    }
+  }
+}
+
+// Fixed screen coordinates, independent of the link's measured position.
+// The cream border at y=14 sits between dark letterbox and padding, away from glyphs.
+export async function assertExitPixels(png, width) {
+  const pixels = await sharp(png).removeAlpha().raw().toBuffer();
+  /** @type {Array<[number, [number, number, number]]>} */
+  const samples = [[0, [6, 3, 4]], [2, [174, 165, 156]], [6, [12, 5, 7]]];
+  for (const [row, rgb] of samples) {
+    const stride = 120 * 3;
+    const strip = pixels.subarray(row * stride, (row + 1) * stride);
+    assert.ok(strip.length === stride && strip.every((value, i) => Math.abs(value - rgb[i % 3]) <= 4),
+      `${slides} ${width}px exit at y=${12 + row}: expected RGB ${rgb}, got ${[...strip.slice(0, 3)]}`);
+  }
+}
+
+async function waitForSlideLayout(page) {
+  // Reduced motion still leaves a stage transition and delayed title animations.
+  await page.waitForFunction(async () => {
+    const elements = ['main', 'h1', 'nav a.presentation-exit'].map(selector => document.querySelector(selector));
+    const sample = () => {
+      const boxes = elements.map(element => element.getBoundingClientRect());
+      const moving = document.getAnimations().some(animation =>
+        (animation.pending || animation.playState === 'running') &&
+        Number.isFinite(animation.effect?.getComputedTiming().endTime));
+      return moving ? null : JSON.stringify(boxes);
+    };
+    const first = sample();
+    if (!first) return false;
+    for (let frame = 0; frame < 2; frame++) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (sample() !== first) return false;
+    }
+    return true;
+  }, {polling: 'raf', timeout: 5000});
+}
+
+async function visibleBox(page, selector) {
+  const box = await page.$eval(selector, element => {
+    if (!element.checkVisibility({opacityProperty: true, visibilityProperty: true})) return null;
+    return element.getBoundingClientRect().toJSON();
+  });
+  assert.ok(box && box.width > 0 && box.height > 0 && box.left >= -0.5 &&
+    box.right <= page.viewport().width + 0.5 && box.top >= -0.5 && box.top < page.viewport().height,
+  `${selector} outside viewport: ${JSON.stringify(box)}`);
+  return box;
+}
+
+async function homeKeys(page) {
+  assert.equal(await page.$eval('.home-wave', el => getComputedStyle(el).animationName), 'none');
+  await page.keyboard.press('Tab');
+  await visibleBox(page, '.skip-link:focus-visible');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => location.hash === '#main');
+  await page.keyboard.press('Tab');
+  assert.ok(await page.$('main :focus'), 'skip link must move keyboard navigation into main');
+  await page.focus('#poke-around summary');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#poke-around[open]', {timeout: 2000});
+  for (const theme of ['dark', 'light']) {
+    await page.focus('#' + theme + '-theme-toggle');
+    await page.keyboard.press('Space');
+    await page.waitForSelector(`html[data-theme="${theme}"] #${theme}-theme-toggle[aria-pressed="true"]`, {timeout: 2000});
+  }
+}
+
+async function archiveKeys(page, width) {
+  const pre = '.next-archive__notes pre';
+  await page.$eval(pre, el => el.scrollIntoView({block: 'center'}));
+  const box = await visibleBox(page, pre);
+  assert.ok(box.width >= Math.min(width - 44, 600));
+  const mobile = width === 390;
+  assert.equal(await page.$eval(pre, el => el.scrollWidth > el.clientWidth), mobile);
+  assert.equal(await page.$eval(pre, el => el.getAttribute('tabindex')), mobile ? '0' : null);
+  if (mobile) {
+    await page.focus(pre);
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('Tab');
+    await page.keyboard.up('Shift');
+    await page.keyboard.press('Tab');
+    assert.ok(await page.$(pre + ':focus-visible'), 'archive code must be in the tab order');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(selector => document.querySelector(selector).scrollLeft > 0, {timeout: 2000}, pre);
+  }
+}
+
+async function slideKeys(page, width) {
+  const exit = await visibleBox(page, 'nav a.presentation-exit');
+  assert.ok(exit.width >= 150 && exit.height >= 32, 'slide exit size');
+  assert.equal(exit.top, 14);
+  assert.equal(exit.right, width - 14);
+  await assertExitPixels(await page.screenshot({clip: {x: width - 144, y: 12, width: 120, height: 8}}), width);
+  await page.keyboard.press('Tab');
+  assert.ok(await page.$('a.presentation-exit:focus-visible[href="/talks/rubyconf-2026/"]'));
+  const [response] = await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+  assert.equal(response.status(), 200);
+  assert.equal(page.url(), origin + '/talks/rubyconf-2026/');
+}
+
+export async function visualChecks(page) {
+  /** @type {Array<[string, typeof archiveKeys]>} */
+  const checks = [['/', homeKeys], [archive, archiveKeys], [slides, slideKeys]];
+  await page.setCacheEnabled(false);
+  await page.emulateMediaFeatures([{name: 'prefers-reduced-motion', value: 'reduce'}]);
+  for (const width of [390, 1440]) {
+    await page.setViewport({width, height: width === 390 ? 844 : 1000});
+    for (const [route, check] of checks) {
+      console.log(`Checking ${route} at ${width}px`);
+      const response = await page.goto(origin + route);
+      assert.equal(response.status(), 200);
+      await page.evaluate(async () => { await document.fonts.ready; });
+      if (route === slides) await waitForSlideLayout(page);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+        'horizontal page overflow');
+      const main = await visibleBox(page, 'main');
+      assert.ok(Math.abs(main.width - (route === slides ? width : Math.min(width - 40, 640))) <= 1, 'main width');
+      await visibleBox(page, 'h1');
+      await check(page, width);
+    }
+    await page.evaluate(() => globalThis.localStorage.removeItem('theme-preference'));
+  }
+}

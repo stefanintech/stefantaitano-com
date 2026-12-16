@@ -255,3 +255,32 @@ test('slide exit is the first link in a navigation landmark outside the scaled s
   const deck = readFileSync('src/assets/talks/rubyconf-2026/slides/index.html', 'utf8');
   assert.match(deck, /<body>\s*<nav>\s*<a class="presentation-exit" href="\/talks\/rubyconf-2026\/"[^>]*>Exit presentation<\/a>\s*<\/nav>/);
 });
+
+test('browser gate rejects missing, duplicate or nonlocal Pa11y targets and lost axe coverage', async () => {
+  const {verifyTargets} = await import('./checks/browser.js');
+  const routes = ['/', '/now/archive/', '/chess/', '/checkins/', '/articles/future/'];
+  const sitemap = routes.map(route => '<loc>https://stefantaitano.com' + route + '</loc>').join('');
+  const urls = [...routes, '/talks/rubyconf-2026/slides/'].map(route => ({
+    url: 'http://localhost:8080' + route, runners: ['htmlcs', 'axe']
+  }));
+  verifyTargets(urls, sitemap);
+  assert.throws(() => verifyTargets(urls.slice(0, -1), sitemap), /slides/);
+  assert.throws(() => verifyTargets(urls.filter(item => !item.url.includes('future')), sitemap), /future/);
+  assert.throws(() => verifyTargets([...urls, urls[0]], sitemap));
+  assert.throws(() => verifyTargets([{url: 'https://example.org/'}, ...urls.slice(1)], sitemap));
+  urls[3].runners = ['htmlcs'];
+  assert.throws(() => verifyTargets(urls, sitemap), /axe/);
+});
+
+test('slide exit pixel signature rejects a seeded 4px shift at both widths', async () => {
+  const {assertExitPixels} = await import('./checks/browser.js');
+  const {default: sharp} = await import('sharp');
+  for (const width of [390, 1440]) {
+    const crop = top => sharp({create: {width: 120, height: 8, channels: 3, background: '#0c0507'}})
+      .composite([{input: {create: {width: 120, height: 2, channels: 3, background: '#060304'}}, top: 0, left: 0},
+        {input: {create: {width: 120, height: 1, channels: 3, background: '#aea59c'}}, top, left: 0}])
+      .png().toBuffer();
+    await assertExitPixels(await crop(2), width);
+    await assert.rejects(assertExitPixels(await crop(6), width), new RegExp('slides/.*' + width));
+  }
+});

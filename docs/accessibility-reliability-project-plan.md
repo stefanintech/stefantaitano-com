@@ -1,6 +1,6 @@
 # Project 1 — Accessibility and reliability
 
-**Status** — 1.0 complete. Stefan approved 1.1 through 1.4, each independently shippable in its own session.
+**Status** — 1.0–1.2 complete. Phase 1.3 runs privately outside this repository. External checks cover home, Now, Chess and feeds. The weekly advisory script also stays private. Phase 1.4 adds local browser checks after smoke, pending host verification.
 
 Catch inaccessible pages and broken publishing output locally, then tell Stefan privately when a problem persists.
 
@@ -43,7 +43,11 @@ Catch inaccessible pages and broken publishing output locally, then tell Stefan 
 
 ## 1.4 — Local CI protection
 
-- **Build** — Add automated local accessibility checks and mobile and desktop visual comparisons to the existing workflow.
+The existing GitHub Actions job runs `npm run smoke`. After production smoke checks pass, npm runs `src/_config/setup/postsmoke.js`. Only when `GITHUB_ACTIONS` equals the string `true` does the hook run `npm run test:a11y`. A failed browser check fails the job. Local and Netlify smoke runs leave production `dist/` intact. To run browser checks manually, use `npm run test:a11y` after `npm run check`. This replaces `dist/` with a test build.
+
+Compare generated Pa11y targets with the sitemap plus slides, then audit each route on loopback. At 390 and 1440 px, check layout, keyboard navigation, theme switching, reduced motion, archive scrolling and the slide exit. Compare the exit border and padding against fixed RGB samples in memory. No screenshots are saved or uploaded.
+
+- **Build** — Add automated local accessibility checks and mobile and desktop visual comparisons through the npm `postsmoke` hook.
 - **Verify first** — Serve the 1.1 routes locally. Stabilize fonts, dynamic data and external embeds before reviewing baselines.
 - **Done when** — An unchanged run passes repeatedly. Seeded accessibility and visual regressions fail with route, viewport and useful evidence. Never refresh baselines automatically.
-- **Rollback** — Remove the added jobs and baselines while preserving existing gates and manual checks.
+- **Rollback** — Remove the npm `postsmoke` hook and its module and restore the previous accessibility runner.
