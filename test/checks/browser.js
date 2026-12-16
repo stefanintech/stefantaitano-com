@@ -144,7 +144,7 @@ async function slideKeys(page, width) {
 
 export async function visualChecks(page) {
   /** @type {Array<[string, typeof archiveKeys]>} */
-  const checks = [['/', homeKeys], [archive, archiveKeys], [slides, slideKeys]];
+  const checks = [['/', homeKeys], ['/search/', searchKeys], [archive, archiveKeys], [slides, slideKeys]];
   await page.setCacheEnabled(false);
   await page.emulateMediaFeatures([{name: 'prefers-reduced-motion', value: 'reduce'}]);
   for (const width of [390, 1440]) {
@@ -163,5 +163,69 @@ export async function visualChecks(page) {
       await check(page, width);
     }
     await page.evaluate(() => globalThis.localStorage.removeItem('theme-preference'));
+  }
+}
+
+async function searchKeys(page) {
+  const links = () => page.$$eval('#results a', nodes =>
+    nodes.filter(node => node.getClientRects().length).map(node => node.getAttribute('href')));
+  const count = () => page.$eval('#count', node => node.textContent);
+  const state = () => page.evaluate(() => JSON.stringify([
+    location.href, globalThis.history.length, globalThis.history.state, globalThis.localStorage, globalThis.sessionStorage
+  ]));
+  await visibleBox(page, '#query');
+  await page.waitForNetworkIdle();
+  const initial = await state();
+  const all = await links();
+  assert.equal(await count(), all.length + ' results');
+  const requests = [];
+  const record = request => requests.push(request.url());
+  page.on('request', record);
+  await page.focus('#query');
+  const clear = async () => {
+    await page.keyboard.press('Tab');
+    assert.ok(await page.$('#clear:focus-visible'));
+    await page.keyboard.press('Enter');
+    assert.ok(await page.$('#query:focus'));
+    assert.equal(await page.$eval('#query', el => el.value), '');
+    assert.deepEqual(await links(), all);
+    assert.equal(await count(), all.length + ' results');
+  };
+  for (const [term, expected] of [
+    [' STICKER--  machine!', ['/articles/how-i-built-a-sticker-machine/', '/projects/']],
+    ['Rails', ['/articles/it-is-2026-and-im-learning-ruby-on-rails/']],
+    ['Switch 2', ['/now/archive/#now-2026-11-28-switch-2']],
+    ['zelda', ['/now/archive/#now-2026-11-28-switch-2']],
+    ['zznomatch987', []],
+    ['rUbYcOnF', ['/articles/volunteering-at-rubyconf-before-i-felt-ready/', '/talks/rubyconf-2026/']]
+  ]) {
+    await page.keyboard.type(term);
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await links(), expected);
+    assert.equal(await count(), ['No matches. Try another word.', '1 result', '2 results'][expected.length]);
+    assert.equal(await page.$$eval('#results h2', nodes => nodes.filter(el => el.getClientRects().length).length), expected.length);
+    assert.equal(await state(), initial);
+    if (term !== 'rUbYcOnF') await clear();
+  }
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  assert.ok(await page.$('#results a:focus-visible'));
+  await page.waitForNetworkIdle();
+  page.off('request', record);
+  assert.deepEqual(requests, []);
+  await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+  await page.goBack();
+  assert.equal(page.url(), origin + '/search/');
+  const value = await page.$eval('#query', el => el.value);
+  assert.ok(value === '' || value === 'rUbYcOnF');
+  assert.deepEqual(await links(), value ? all.filter(url => url.includes('rubyconf')) : all);
+
+  await page.setJavaScriptEnabled(false);
+  try {
+    await page.reload();
+    assert.equal(await page.$eval('[role="search"]', el => el.getClientRects().length), 0);
+    assert.deepEqual(await links(), all);
+  } finally {
+    await page.setJavaScriptEnabled(true);
   }
 }

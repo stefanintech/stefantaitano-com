@@ -346,5 +346,55 @@ test('Search renders ordinary links without JS and is eligible for the sitemap',
   assert.match(html, /<h1>Search<\/h1>/);
   assert.match(html, /<h2>Posts<\/h2>/);
   assert.ok(html.includes('<a href="' + sticker + '">A &amp; B</a>'));
-  assert.doesNotMatch(body, /<script|<input|<button|<form|data-mode/);
+  const controls = html.match(/<div role="search" hidden>[\s\S]*?<\/button>\s*<\/div>\s*<\/div>/)?.[0];
+  assert.ok(controls, 'Search controls must start hidden');
+  assert.doesNotMatch(body.replace(controls, ''), /<script|<input|<button|<form|data-mode/);
+  assert.doesNotMatch(controls, /<script|<form|data-mode| name=/);
+  assert.match(controls, /<label for="query">Posts, talks, projects and Now<\/label>/);
+  assert.match(controls, /<input type="search" id="query" autocomplete="off" spellcheck="false" autocapitalize="off" aria-controls="results">/);
+  assert.match(controls, /<button type="button" id="clear">Clear<\/button>/);
+  assert.match(html, /<p id="count" role="status" aria-live="polite" aria-atomic="true"><\/p>/);
+  assert.match(body, /{% js "defer" %}.*scripts\/search.js/);
+});
+
+test('Search ranks titles before keywords, restores order and resyncs on Back', () => {
+  const row = (title, words) => ({
+    dataset: {words}, querySelector: selector => ({textContent: selector === 'a' ? title : ''})
+  });
+  const keyword = row('Projects', 'Sticker machine');
+  const title = row('Sticker Machine', '');
+  const other = row('Other', '');
+  const list = {
+    children: [keyword, other, title],
+    replaceChildren(...rows) { this.children = rows; }
+  };
+  const group = {querySelector: () => list};
+  const results = {children: [group], replaceChildren() {}};
+  const query = eventTarget({value: '', focus() { this.focused = true; }});
+  const clear = eventTarget();
+  const count = {};
+  const controls = {hidden: true};
+  const window = eventTarget();
+  const elements = {'#query': query, '#clear': clear, '#count': count, '#results': results, '[role="search"]': controls};
+  const document = {querySelector: selector => elements[selector]};
+  runInNewContext(readFileSync('src/assets/scripts/bundle/search.js', 'utf8'), {document, window});
+  assert.equal(controls.hidden, false);
+  assert.equal(count.textContent, '3 results');
+  assert.equal(clear.disabled, true);
+  query.value = ' STICKER--  Machine! ';
+  query.emit('input');
+  assert.deepEqual(list.children.filter(item => !item.hidden), [title, keyword]);
+  assert.equal(count.textContent, '2 results');
+  query.value = 'missing';
+  query.emit('input');
+  assert.equal(group.hidden, true);
+  assert.equal(count.textContent, 'No matches. Try another word.');
+  query.value = 'other';
+  window.emit('pageshow');
+  assert.equal(count.textContent, '1 result');
+  assert.equal(group.hidden, false);
+  clear.emit('click');
+  assert.equal(query.value, '');
+  assert.ok(query.focused);
+  assert.deepEqual(list.children.filter(item => !item.hidden), [keyword, other, title]);
 });
