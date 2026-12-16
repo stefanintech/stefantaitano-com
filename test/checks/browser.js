@@ -81,8 +81,27 @@ async function homeKeys(page) {
   await page.keyboard.press('Tab');
   assert.ok(await page.$('main :focus'), 'skip link must move keyboard navigation into main');
   await page.focus('#poke-around summary');
+  const search = '.home-poke > a[href="/search/"]';
+  const checkPlacement = async (open, wrapped = false) => {
+    const toggle = await page.$eval('#poke-around summary', el => el.getBoundingClientRect().toJSON());
+    const link = await page.$eval(search, el => el.getBoundingClientRect().toJSON());
+    assert.ok(link.width > 0 && link.height >= 44 && link.right <= page.viewport().width);
+    if (wrapped) assert.ok(link.top >= toggle.bottom);
+    else assert.ok(link.left >= toggle.right && Math.abs(link.top - toggle.top) < 1);
+    assert.equal(await page.$eval('.home-latest', el => el.getClientRects().length > 0), !open);
+  };
+  await checkPlacement(false);
+  if (page.viewport().width === 390) {
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await checkPlacement(false, true);
+    await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+  }
+  await page.keyboard.press('Tab');
+  assert.ok(await page.$(search + ':focus-visible'));
+  await page.focus('#poke-around summary');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#poke-around[open]', {timeout: 2000});
+  await checkPlacement(true);
   for (const theme of ['dark', 'light']) {
     await page.focus('#' + theme + '-theme-toggle');
     await page.keyboard.press('Space');

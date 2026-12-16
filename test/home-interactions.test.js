@@ -293,3 +293,58 @@ test('slide exit pixel signature rejects a seeded 4px shift at both widths', asy
     await assert.rejects(assertExitPixels(await crop(6), width), new RegExp('slides/.*' + width));
   }
 });
+
+test('Home keeps Search outside the native disclosure and hides only the latest link on open', () => {
+  const home = readFileSync('src/pages/next-2027/index.njk', 'utf8');
+  const css = readFileSync('src/assets/css/rasa/home.css', 'utf8');
+  assert.match(home, /<\/details>\s*<a href="\/search\/" data-search>\s*<svg aria-hidden="true"[^>]*>[\s\S]*?<\/svg>\s*Search\s*<\/a>/);
+  assert.doesNotMatch(home, /searchGroups|rasa-search|<script[^>]*search/);
+  assert.match(css, /\.home-more\[open\] ~ \.home-latest\s*\{\s*display: none/);
+});
+
+test('Search allows only public canonical Posts fields and the three reviewed destinations', async () => {
+  const {searchGroups} = await import('../src/_config/filters/search.js');
+  const post = {date: new Date(2026, 0, 1), url: sticker, data: {title: 'Sticker & ink', description: 'hidden'}, rawInput: 'hidden'};
+  const excluded = [
+    {draft: true}, {private: true}, {published: false}, {permalink: false}, {excludeFromSitemap: true},
+    {eleventyExcludeFromCollections: true}, {excludeFromSearch: true}
+  ].map((flags, i) => ({...post, url: '/articles/hidden-' + i + '/', data: {title: 'hidden', ...flags}}));
+  const posts = [post, ...excluded, {...post, date: new Date('2999-01-01')},
+    ...['/articles/page-2/', '/articles/../', '/articles/a/?q', '/articles/a/#hash', '/bookshelf/', '//host/', false]
+      .map(url => ({...post, url}))];
+  const talks = [{url: '/talks/rubyconf-2026/', data: {}}, {url: '/talks/other/', data: {}}];
+  const pages = [{url: '/projects/', data: {}}, {url: '/now/archive/', data: {}}];
+  const entry = {date: new Date('2026-11-28'), fileSlug: 'switch-2', data: {permalink: false}};
+  const entries = [entry, {...entry, fileSlug: 'other'}];
+  const groups = searchGroups(posts, talks, pages, entries);
+  assert.deepEqual(groups.map(group => group.title), ['Posts', 'Talks', 'Projects', 'Now']);
+  assert.deepEqual(groups[0].items, [{url: sticker, title: 'Sticker & ink', note: 'Jan 1, 2026'}]);
+  assert.deepEqual(groups.slice(1).flatMap(group => group.items.map(item => item.url)),
+    ['/talks/rubyconf-2026/', '/projects/', '/now/archive/#now-2026-11-28-switch-2']);
+  assert.throws(() => searchGroups([post, post], talks, pages, entries), /duplicate/i);
+  assert.throws(() => searchGroups(posts, [], pages, entries), /rubyconf/);
+  assert.throws(() => searchGroups(posts, talks, pages.slice(1), entries), /projects/);
+  assert.throws(() => searchGroups(posts, talks, pages, entries.slice(1)), /switch-2/);
+  assert.throws(() => searchGroups(posts, talks, pages, [entry, entry]), /switch-2/);
+});
+
+test('Search renders ordinary links without JS and is eligible for the sitemap', async () => {
+  const {default: nunjucks} = await import('nunjucks');
+  const {default: yaml} = await import('js-yaml');
+  const {showInSitemap} = await import('../src/_config/collections.js');
+  const inputPath = './src/pages/search.njk';
+  const [, front, body] = readFileSync(inputPath, 'utf8').split('---');
+  const data = yaml.load(front);
+  assert.equal(data.layout, 'base');
+  assert.equal(data.permalink, '/search/index.html');
+  assert.ok(!data.eleventyExcludeFromCollections && !data.excludeFromSitemap);
+  const page = {inputPath, url: '/search/', data};
+  assert.deepEqual(showInSitemap({getFilteredByGlob: () => [page]}), [page]);
+  const env = new nunjucks.Environment({autoescape: false});
+  env.addFilter('searchGroups', () => [{title: 'Posts', items: [{url: sticker, title: 'A & B', note: 'Jan 1, 2026'}]}]);
+  const html = env.renderString(body.split('{% css')[0], {collections: {}});
+  assert.match(html, /<h1>Search<\/h1>/);
+  assert.match(html, /<h2>Posts<\/h2>/);
+  assert.ok(html.includes('<a href="' + sticker + '">A &amp; B</a>'));
+  assert.doesNotMatch(body, /<script|<input|<button|<form|data-mode/);
+});

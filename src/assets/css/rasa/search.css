@@ -1,0 +1,45 @@
+.matches {
+  --door-line: #b08442;
+
+  & h1 {
+    margin: 0 0 0.45em;
+  }
+
+  & h2 {
+    margin: 1em 0 0.15em;
+    font-size: 1.8rem;
+  }
+
+  & li {
+    border-bottom: 1px solid var(--rule);
+    padding-block: 0.8rem;
+  }
+
+  & a {
+    color: var(--text);
+    font-weight: 700;
+    text-decoration-color: var(--door-line);
+    text-underline-offset: 0.2em;
+  }
+
+  & a:hover {
+    color: var(--accent);
+  }
+
+  & small {
+    display: block;
+    margin-top: 0.125rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .matches {
+    --door-line: #8a6a2c;
+  }
+}
+
+:root[data-theme='dark'] .matches {
+  --door-line: #8a6a2c;
+}

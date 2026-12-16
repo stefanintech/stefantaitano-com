@@ -1,0 +1,25 @@
+---
+layout: base
+title: Search
+permalink: /search/index.html
+---
+
+{% set groups = collections.allPosts | searchGroups(collections.allTalks, collections.showInSitemap, collections.nowEntries) %}
+<div class="matches">
+  <h1>Search</h1>
+  {% for group in groups %}
+    {% if group.items.length %}
+      <h2>{{ group.title | escape }}</h2>
+      <ul role="list">
+        {% for item in group.items %}
+          <li{% if item.words %} data-words="{{ item.words | escape }}"{% endif %}>
+            <a href="{{ item.url | escape }}">{{ item.title | escape }}</a>
+            <small>{{ item.note | escape }}</small>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endfor %}
+</div>
+
+{% css "rasa" %}{% include "css/rasa-search.css" %}{% endcss %}
