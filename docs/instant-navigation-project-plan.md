@@ -62,6 +62,23 @@ On `/now/`, the three fonts transferred 40,500, 27,924 and 30,084 bytes. Both pr
 
 ## 5 · CI budgets and live site testing
 
-Set route byte and request budgets from measured builds. Repeat preview and live GETs on the routes above plus `/feed.xml` and `/feed.json`. Record SHA, deploy ID, profile and sample counts. Keep variable network timings advisory.
+The smoke suite reads each built `dist/` HTML file and measures gzip bytes at level 6. Missing files fail. Each route allows at most two preload or modulepreload links combined and zero linked stylesheets. The host measured two preloads and zero linked stylesheets on each route. Now and Chess must also have a readable heading and intro inside `main` before the unique Rapid marker.
+
+| Route | Host gzip bytes | Maximum gzip bytes |
+| --- | ---: | ---: |
+| `/` | 8,409 | 10,500 |
+| `/chess/` | 11,123 | 14,000 |
+| `/now/` | 5,019 | 6,500 |
+| `/projects/` | 6,837 | 8,500 |
+| `/checkins/` | 18,356 | 26,000 |
+| `/articles/` | 4,770 | 7,000 |
+| `/bookshelf/` | 6,914 | 9,000 |
+| `/talks/` | 6,303 | 8,000 |
+| `/resume/` | 8,158 | 10,500 |
+| `/articles/how-i-built-a-sticker-machine/` | 6,206 | 8,000 |
+
+Most routes have roughly 25% room for edits. Check-ins has more room for gallery growth and Articles for the intent prefetch module.
+
+Repeat preview and live GETs on the routes above plus `/feed.xml` and `/feed.json`. Record SHA, deploy ID, profile and sample counts. Keep variable network timings advisory.
 
 **Done when** a good build passes, an oversized fixture fails clearly, missing samples are flagged and live checks confirm freshness and navigation after release. Revert noisy budgets individually while keeping correctness and privacy checks.
