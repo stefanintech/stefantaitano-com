@@ -53,10 +53,6 @@
       link.addEventListener('pointerleave', () => clearTimeout(hover));
       link.addEventListener('focus', () => { focus = setTimeout(() => prepare(link), 120); });
       link.addEventListener('blur', () => clearTimeout(focus));
-      link.addEventListener('pointerdown', event => {
-        if (event.pointerType === 'touch' && event.isPrimary && event.button === 0 &&
-            !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) prepare(link);
-      });
     }
   }
 </script>

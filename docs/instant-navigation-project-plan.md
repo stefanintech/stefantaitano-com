@@ -1,6 +1,6 @@
 # Instant navigation project plan
 
-**Status** · Stefan approved phases 0–5 and release in order, one phase per session. Phase 0 is complete. Now shipped in #148. Chess is next.
+**Status** · Phases 0–5 are implemented. Release verification is tracked separately.
 
 Show the destination heading and opening text sooner while keeping native links and complete, verified HTML with JavaScript off. No router, redesign, migration, new dependencies, API, copy or data changes.
 

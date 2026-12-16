@@ -264,6 +264,12 @@ function* descendants(node) {
 }
 
 const attr = (node, name) => node.attrs?.find(item => item.name === name)?.value;
+const isVisible = node => {
+  for (let current = node; current; current = current.parentNode) {
+    if (attr(current, 'hidden') !== undefined) return false;
+  }
+  return true;
+};
 const readableText = node => {
   if (['script', 'style', 'noscript'].includes(node.tagName) || attr(node, 'hidden') !== undefined) return '';
   return node.value ?? (node.childNodes ?? []).map(readableText).join('');
@@ -289,9 +295,9 @@ const assertRouteBudget = (route, html, limit) => {
   if (!rapid) return;
   const markers = nodes.filter(node => node.nodeName === '#comment' && node.data.startsWith('!rapid-base:'));
   assert.equal(markers.length, 1, `${route} expected a unique rapid-base marker`);
-  const main = nodes.find(node => node.tagName === 'main' && attr(node, 'hidden') === undefined);
+  const main = nodes.find(node => node.tagName === 'main' && isVisible(node));
   const before = markers[0].sourceCodeLocation.startOffset;
-  const opening = main ? [...descendants(main)].filter(node => node.sourceCodeLocation?.endOffset <= before) : [];
+  const opening = main ? [...descendants(main)].filter(node => node.sourceCodeLocation?.endOffset <= before && isVisible(node)) : [];
   const heading = opening.find(node => node.tagName === 'h1');
   const lead = route === '/now/' ? 'next-now__lead' : 'page-intro__lede';
   const intro = opening.find(node => node.tagName === 'p' && attr(node, 'class')?.split(/\s+/).includes(lead));
@@ -333,6 +339,18 @@ describe('navigation budget controls', () => {
     }
     assert.throws(() => assertRouteBudget('/', '<link href="/c" rel="StyleSheet">', 500), /1 external stylesheet/);
   });
+
+  const heading = '<h1>Now</h1>';
+  const lead = '<p class="next-now__lead">Text</p>';
+  for (const [part, html] of [
+    ['main', '<div hidden>' + opening + marker + '</main></div>'],
+    ['heading', '<main><div hidden>' + heading + '</div>' + lead + marker + '</main>'],
+    ['intro', '<main>' + heading + '<div hidden>' + lead + '</div>' + marker + '</main>']
+  ]) {
+    it(`rejects a hidden ancestor of the ${part}`, () => {
+      assert.throws(() => assertRouteBudget('/now/', html, 500), /opening before rapid-base/);
+    });
+  }
 
   it('requires one Rapid marker after a readable main heading and intro', () => {
     for (const suffix of ['', marker + marker]) {

@@ -147,34 +147,38 @@ for (const [start, end] of [['pointerenter', 'pointerleave'], ['focus', 'blur']]
   });
 }
 
-const touch = {pointerType: 'touch', isPrimary: true, button: 0};
-test('only unmodified primary touch down prepares an article immediately', t => {
+test('touch scrolling leaves the article hint available for sustained focus', t => {
   const {links: [first], rules, tick} = articlePage(t);
+  const touch = {pointerType: 'touch', isPrimary: true, button: 0};
   first.emit('pointerenter', touch);
-  for (const override of [{button: 1}, {isPrimary: false}, {pointerType: 'mouse'},
-    {shiftKey: true}, {altKey: true}, {ctrlKey: true}, {metaKey: true}]) {
-    first.emit('pointerdown', {...touch, ...override});
-  }
+  first.emit('pointerdown', touch);
+  first.emit('pointercancel', touch);
   tick(200);
   assert.deepEqual(rules, []);
-  first.emit('pointerdown', touch);
+  first.emit('focus');
+  tick(120);
   assert.deepEqual(rules, [{prefetch: [{source: 'list', urls: [sticker]}]}]);
 });
 
 test('article hints reject unrelated or decorated destinations without spending the hint', t => {
-  const {links: [first], rules} = articlePage(t);
+  const {links: [first], rules, tick} = articlePage(t);
+  const focusArticle = () => {
+    first.emit('focus');
+    tick(120);
+    first.emit('blur');
+  };
   for (const href of ['/now/', '/chess/', '/private/', '/articles/page-2/', '/articles/Upper/',
     '/articles/a/b/', '/articles/no-slash', 'https://elsewhere.test' + sticker, sticker + '?q', sticker + '#']) {
     first.attrs = {href};
-    first.emit('pointerdown', touch);
+    focusArticle();
   }
   for (const attrs of [{download: ''}, {target: '_blank'}]) {
     first.attrs = {href: sticker, ...attrs};
-    first.emit('pointerdown', touch);
+    focusArticle();
   }
   assert.deepEqual(rules, []);
   first.attrs = {href: sticker};
-  first.emit('pointerdown', touch);
+  focusArticle();
   assert.equal(rules.length, 1);
 });
 
@@ -183,7 +187,6 @@ for (const options of [{supported: false}, {connection: {saveData: true}},
   test(`article links stay native with ${JSON.stringify(options)}`, t => {
     const {links: [first], rules, tick} = articlePage(t, options);
     first.emit('focus');
-    first.emit('pointerdown', touch);
     tick(200);
     assert.deepEqual(rules, []);
   });
