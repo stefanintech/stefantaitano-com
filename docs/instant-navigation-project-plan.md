@@ -41,6 +41,8 @@ Share the Now path on `/chess` and `/chess/`. Live HTML has 12,884 bytes before 
 
 Test one public same-origin link from `/articles/` to `/articles/how-i-built-a-sticker-machine/` on sustained hover or focus. Respect data saving and slow connections. Exclude Rapid, private and no-store pages. Watch for duplicate transfers, unused bytes and stale responses.
 
+Chromium trial on that route, alternating 20 clicks per arm per profile with 520 ms of focus before each click. All 40 prepared clicks reported `deliveryType` of `navigational-prefetch`. Median FCP fell from 162 to 58 ms on mobile (100 ms latency, 500 kB/s). Desktop was roughly flat at 68 vs 72 ms. Miss performance remains unverified.
+
 **Done when** traces prove reuse and overall gain without slower misses. Aim for prepared median below 100 ms. Skip or remove the hint if reuse or gain is absent.
 
 ## 4 · Measure images, fonts and caching

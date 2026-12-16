@@ -6,7 +6,7 @@
     {% for item in pagination.items %}
       <li>
         <time datetime="{{ item.date | toIsoString }}">{{ item.date | formatDate('MMM D, YYYY') }}</time>
-        <a href="{{ item.url }}">{{ item.data.title }}</a>
+        <a href="{{ item.url }}"{% if page.url == "/articles/" and not item.data.draft and not item.data.private %} data-public-article{% endif %}>{{ item.data.title }}</a>
       </li>
     {% endfor %}
   </ol>
@@ -24,3 +24,40 @@
 {%- css "rasa" -%}
   {%- include "css/rasa-articles.css" -%}
 {%- endcss -%}
+
+{% if page.url == "/articles/" %}
+<script type="module">
+  if (location.pathname === '/articles/' && HTMLScriptElement.supports?.('speculationrules')) {
+    let used = false;
+    function prepare(link) {
+      const connection = navigator.connection;
+      if (used || connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType)) return;
+      if (link.hasAttribute('download') || link.hasAttribute('target')) return;
+
+      const path = link.getAttribute('href');
+      if (!/^\/articles\/(?!page-\d+\/)[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(path) ||
+          link.href !== location.origin + path) return;
+
+      const rules = document.createElement('script');
+      rules.type = 'speculationrules';
+      rules.textContent = JSON.stringify({prefetch: [{source: 'list', urls: [path]}]});
+      document.head.append(rules);
+      used = true;
+    }
+
+    for (const link of document.querySelectorAll('.rasa-posts a[data-public-article]')) {
+      let hover, focus;
+      link.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'touch') hover = setTimeout(() => prepare(link), 120);
+      });
+      link.addEventListener('pointerleave', () => clearTimeout(hover));
+      link.addEventListener('focus', () => { focus = setTimeout(() => prepare(link), 120); });
+      link.addEventListener('blur', () => clearTimeout(focus));
+      link.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'touch' && event.isPrimary && event.button === 0 &&
+            !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) prepare(link);
+      });
+    }
+  }
+</script>
+{% endif %}
