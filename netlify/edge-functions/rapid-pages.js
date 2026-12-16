@@ -4,6 +4,7 @@ import {renderRapid} from '../../src/_lib/rapid-render.js';
 
 const chessSlots = ['scoreboard', 'compare', 'current'];
 const nowSlots = ['now'];
+const basePattern = /<!--!rapid-base:([\w/-]+);(\d+);(\d+);(\d{4}-\d{2}-\d{2});(\d{1,4});(\d{1,4})-->/g;
 const pages = new Map([
   ['/chess', chessSlots], ['/chess/', chessSlots],
   ['/now', nowSlots], ['/now/', nowSlots]
@@ -30,7 +31,7 @@ function canOverlay(snapshot, key, latest, syncedAt) {
 }
 
 function overlay(html, slots, snapshot) {
-  const markers = [...html.matchAll(/<!--!rapid-base:([\w/-]+);(\d+);(\d+);(\d{4}-\d{2}-\d{2});(\d{1,4});(\d{1,4})-->/g)];
+  const markers = [...html.matchAll(basePattern)];
   if (markers.length !== 1) return null;
   const [, key, latest, syncedAt, start, startRating, target] = markers[0];
   if (!Number.isFinite(Date.parse(start)) || !canOverlay(snapshot, key, Number(latest), Number(syncedAt))) return null;
@@ -55,13 +56,58 @@ async function readSnapshot(openStore) {
   }
 }
 
+function encodedResponse(response, headers, body) {
+  void response.body?.cancel().catch(() => {});
+  for (const name of ['content-length', 'content-encoding', 'content-md5', 'digest',
+    'content-digest', 'repr-digest', 'accept-ranges']) headers.delete(name);
+  return new Response(body, {headers});
+}
+
+function nowSplit(html) {
+  const base = html.matchAll(basePattern).next().value;
+  if (!base || !Number.isFinite(Date.parse(base[4]))) return -1;
+  function uniqueIndex(marker) {
+    const index = html.indexOf(marker);
+    return index === html.lastIndexOf(marker) ? index : -1;
+  }
+  const start = uniqueIndex('<!--!rapid:now-->');
+  const end = uniqueIndex('<!--!rapid:/now-->');
+  return uniqueIndex('<!--!rapid-base:') === base.index && base.index < start && start < end ? base.index : -1;
+}
+
+function streamNow(html, split, pending) {
+  const encoder = new TextEncoder();
+  let cancelled = false;
+  return new ReadableStream({
+    start(controller) {
+      if (split) controller.enqueue(encoder.encode(html.slice(0, split)));
+    },
+    async pull(controller) {
+      const snapshot = await pending;
+      if (cancelled) return;
+      let page = html;
+      try {
+        if (validRapid(snapshot)) page = overlay(html, nowSlots, snapshot) ?? html;
+      } catch {
+        // The prefix is already sent. Finish with the deployed suffix.
+      }
+      controller.enqueue(encoder.encode(page.slice(split)));
+      controller.close();
+    },
+    cancel() { cancelled = true; }
+  });
+}
+
 export function createRapidEdge(openStore = () => getStore(rapidStore)) {
   return async function rapidPages(request, context) {
     const slots = pages.get(new URL(request.url).pathname);
     if (!slots || request.method !== 'GET') return;
 
     const response = await context.next();
-    if (response.status !== 200 || !response.headers.get('content-type')?.startsWith('text/html')) return response;
+    const type = response.headers.get('content-type') ?? '';
+    if (response.status !== 200) return response;
+    if (slots === nowSlots ? !/^text\/html\s*(?:;|$)/i.test(type) : !type.startsWith('text/html')) return response;
+    const pending = slots === nowSlots ? readSnapshot(openStore).catch(() => null) : null;
 
     const headers = new Headers(response.headers);
     headers.set('cache-control', 'no-store');
@@ -70,15 +116,20 @@ export function createRapidEdge(openStore = () => getStore(rapidStore)) {
     for (const name of ['etag', 'last-modified']) headers.delete(name);
 
     try {
+      if (pending) {
+        const html = await response.clone().text();
+        const split = nowSplit(html);
+        if (split >= 0) {
+          headers.delete('content-range');
+          return encodedResponse(response, headers, streamNow(html, split, pending));
+        }
+        return new Response(response.body, {headers});
+      }
       const snapshot = await readSnapshot(openStore);
       if (validRapid(snapshot)) {
         const html = overlay(await response.clone().text(), slots, snapshot);
         if (html !== null) {
-          // The downstream body is no longer needed once all fragments have been replaced.
-          void response.body?.cancel().catch(() => {});
-          for (const name of ['content-length', 'content-encoding', 'content-md5', 'digest',
-            'content-digest', 'repr-digest', 'accept-ranges']) headers.delete(name);
-          return new Response(html, {headers});
+          return encodedResponse(response, headers, html);
         }
       }
     } catch {
