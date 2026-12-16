@@ -255,6 +255,91 @@ function serve(edge, path, html) {
   })});
 }
 
+const staleHeaders = ['etag', 'last-modified', 'content-length', 'content-encoding', 'content-md5',
+  'digest', 'content-digest', 'repr-digest', 'accept-ranges', 'content-range'];
+
+function deferredStore() {
+  const store = {reads: 0};
+  const pending = new Promise((resolve, reject) => {
+    store.resolve = resolve;
+    store.reject = reject;
+  });
+  store.getWithMetadata = () => { store.reads++; return pending; };
+  return store;
+}
+
+test('Now streams just the lead while the verified record is pending', async () => {
+  const base = rapidMarker(oldSnapshot, experiment);
+  const page = (await staticPage('/now/')).replace(base, '<p>Today’s lead</p>' + base);
+  const fresh = snapshot();
+  const expected = page.replace(/<!--!rapid:now-->[\s\S]*?<!--!rapid:\/now-->/, renderRapid('now', fresh, experiment));
+  for (const path of ['/now', '/now/']) {
+    const store = deferredStore();
+    const edge = createRapidEdge(() => store);
+    const origin = new Response(page, {headers: {'content-type': 'text/html; charset=utf-8',
+      'content-security-policy': "default-src 'self'"}});
+    for (const name of staleHeaders) origin.headers.set(name, 'static');
+    const response = await edge(new Request('https://example.com' + path), {next: async () => origin});
+    for (const name of staleHeaders) assert.equal(response.headers.get(name), null, name);
+    for (const name of ['cache-control', 'netlify-cdn-cache-control', 'cdn-cache-control']) {
+      assert.equal(response.headers.get(name), 'no-store');
+    }
+    assert.equal(response.headers.get('content-security-policy'), "default-src 'self'");
+    const reader = response.body.getReader();
+    const first = await reader.read();
+    assert.equal(store.reads, 1);
+    assert.equal(new TextDecoder().decode(first.value), page.slice(0, page.indexOf(base)));
+    const rest = reader.read();
+    assert.equal(await Promise.race([rest, new Promise(resolve => setImmediate(resolve, 'pending'))]), 'pending');
+    store.resolve({data: fresh});
+    assert.deepEqual(Buffer.concat([first.value, (await rest).value]), Buffer.from(expected));
+    assert.ok((await reader.read()).done);
+    assert.equal(store.reads, 1);
+  }
+});
+
+test('Now preserves deployed HTML on lookup, read or marker failure', async () => {
+  const page = await staticPage('/now/');
+  const base = rapidMarker(oldSnapshot, experiment);
+  const start = '<!--!rapid:now-->';
+  const end = '<!--!rapid:/now-->';
+  const edge = createRapidEdge(() => ({getWithMetadata: async () => ({data: snapshot()})}));
+  for (const malformed of [
+    page.replace(base, ''), page.replace(base, '<!--!rapid-base:bad-->'),
+    page + base, page + start, page + end, page.replace(end, ''),
+    page.replace(base, '') + base, page.replace(end, '').replace(start, end + start)
+  ]) {
+    assert.equal(await (await serve(edge, '/now/', malformed)).text(), malformed);
+  }
+  const offline = createRapidEdge(() => ({getWithMetadata: async () => { throw new Error('offline'); }}));
+  assert.equal(await (await serve(offline, '/now/', page)).text(), page);
+  const origin = new Response(page, {headers: {'content-type': 'text/html'}});
+  origin.clone = () => ({text: async () => { throw new Error('read failed'); }});
+  const response = await edge(new Request('https://example.com/now'), {next: async () => origin});
+  assert.equal(await response.text(), page);
+});
+
+test('Now bypasses other methods, statuses and content types and tolerates cancellation', async () => {
+  const store = deferredStore();
+  const edge = createRapidEdge(() => store);
+  const url = 'https://example.com/now';
+  assert.equal(await edge(new Request(url, {method: 'HEAD'}), {}), undefined);
+  for (const origin of [
+    new Response('plain'), new Response('other', {headers: {'content-type': 'text/htmlx'}}),
+    new Response('missing', {status: 404, headers: {'content-type': 'text/html'}})
+  ]) {
+    assert.equal(await edge(new Request(url), {next: async () => origin}), origin);
+  }
+  assert.equal(store.reads, 0);
+  const reader = (await serve(edge, '/now', await staticPage('/now'))).body.getReader();
+  await reader.read();
+  const rest = reader.read();
+  await reader.cancel();
+  store.reject(new Error('late failure'));
+  assert.ok((await rest).done);
+  assert.equal(store.reads, 1);
+});
+
 test('scheduled Rapid publication opens the store only for published production deploys', async () => {
   const store = memoryStore();
   let opens = 0;
