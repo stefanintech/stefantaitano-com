@@ -742,7 +742,8 @@ describe('2027 home', () => {
   it('links to the latest published article below the disclosure', () => {
     const home = readFileSync(fileForRoute('/'), 'utf8');
     const articles = readFileSync(fileForRoute('/articles/'), 'utf8');
-    const latest = articles.match(/<ol\b[^>]*class="rasa-posts"[^>]*>\s*<li>[\s\S]*?<a href="([^"]+)">([^<]+)<\/a>/);
+    const firstItem = articles.match(/<ol\b[^>]*class="rasa-posts"[^>]*>\s*<li>([\s\S]*?)<\/li>/)?.[1];
+    const latest = firstItem?.match(/<a href="([^"]+)"(?:\s+data-public-article)?>([^<]+)<\/a>/);
     assert.ok(latest, 'published articles are missing');
     assert.ok(isFile(fileForRoute(latest[1])), 'latest article is missing from the build');
     const story = home.match(/<\/details>\s*<p class="home-latest">\s*<a href="([^"]+)">([^<]+)<\/a>\s*<\/p>/);
