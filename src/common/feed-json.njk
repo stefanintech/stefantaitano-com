@@ -5,14 +5,14 @@ excludeFromSitemap: true
 ---
 {
   "version": "https://jsonfeed.org/version/1.1",
-  "title": "{{ meta.blog.name }}",
-  "language": "{{ meta.lang or page.lang }}",
-  "home_page_url": "{{ meta.url | addPathPrefixToFullUrl }}",
-  "feed_url": "{{ permalink | htmlBaseUrl(meta.url) }}",
-  "description": "{{ meta.blog.description }}",
+  "title": {{ meta.blog.name | dump | safe }},
+  "language": {{ (meta.lang or page.lang) | dump | safe }},
+  "home_page_url": {{ meta.url | addPathPrefixToFullUrl | dump | safe }},
+  "feed_url": {{ permalink | htmlBaseUrl(meta.url) | dump | safe }},
+  "description": {{ meta.blog.description | dump | safe }},
   "authors": [
     {
-      "name": "{{ meta.author.name }}"
+      "name": {{ meta.author.name | dump | safe }}
     }
   ],
   "items": [
@@ -20,11 +20,11 @@ excludeFromSitemap: true
 		{%- for post in postslist | reverse -%}
 		{%- set absolutePostUrl = post.url | absoluteUrl(meta.url) -%}
     {
-      "id": "{{ absolutePostUrl }}",
-      "url": "{{ absolutePostUrl }}",
-      "title": "{{ post.data.title }}",
+      "id": {{ absolutePostUrl | dump | safe }},
+      "url": {{ absolutePostUrl | dump | safe }},
+      "title": {{ post.data.title | dump | safe }},
       "content_html": {% if post.content %}{{ post.content | renderTransforms(post.data.page, metadata.base) | dump | safe }}{% else %}""{% endif %},
-      "date_published": "{{ post.date | dateToRfc3339 }}"
+      "date_published": {{ post.date | dateToRfc3339 | dump | safe }}
     }
     {% if not loop.last %},{% endif %}
     {%- endfor %}

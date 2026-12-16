@@ -13,6 +13,8 @@ import {parse, parseFragment} from 'parse5';
 // The crew data and vendor checks need no build, but run with npm run smoke.
 import './crew.test.js';
 import './checks/home-preview.js';
+import './checks/publishing.test.js';
+import {checkBuild} from './checks/publishing.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -364,6 +366,8 @@ describe('navigation budget controls', () => {
 });
 
 describe('built site', () => {
+  it('checks public links, images, feeds and Rapid results', () => checkBuild(DIST));
+
   it('keeps Pa11y config out of production and covers the public sitemap plus slides', async () => {
     assert.equal(existsSync(path.join(DIST, 'pa11y.json')), false);
     const {pa11yUrls} = await import('../src/_config/filters/pa11y.js');
