@@ -66,6 +66,33 @@ h1.rasa-header__name {
   }
 }
 
+.home-name {
+  white-space: nowrap;
+}
+
+.home-wave {
+  display: inline-block;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', emoji;
+  line-height: 1;
+  transform-origin: 60% 70%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-wave {
+    animation: home-wave 5s ease infinite;
+  }
+}
+
+@keyframes home-wave {
+  0%, 35%, 100% { transform: rotate(0deg); }
+  5% { transform: rotate(12deg); }
+  10% { transform: rotate(-10deg); }
+  15% { transform: rotate(10deg); }
+  20% { transform: rotate(-8deg); }
+  25% { transform: rotate(11deg); }
+  30% { transform: rotate(-11deg); }
+}
+
 .home-reveal {
   display: none;
   pointer-events: none;
