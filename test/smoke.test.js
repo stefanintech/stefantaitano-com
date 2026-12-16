@@ -6,6 +6,7 @@ import path from 'node:path';
 import {describe, it} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {gzipSync} from 'node:zlib';
+import {assertSearchLinks} from './checks/search.js';
 import {assertAltText} from './checks/alt-text.js';
 import {futureCheckinLeaks, readCheckinEntries} from './checks/checkin-privacy.js';
 import yaml from 'js-yaml';
@@ -374,6 +375,7 @@ describe('built site', () => {
     const xml = readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8');
     const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname);
     assert.ok(paths.includes('/now/archive/'));
+    assert.ok(paths.includes('/search/'));
     assert.ok(paths.filter(route => /^\/articles\/[^/]+\/$/.test(route)).length >= 7);
     const targets = pa11yUrls(paths.map(url => ({url})), {});
     const expected = new Set([...paths, '/talks/rubyconf-2026/slides/']);
@@ -774,6 +776,21 @@ describe('2027 home', () => {
     assert.equal([...para[1].matchAll(/<a\b/g)].length, 7, 'paragraph has a link the test does not know');
   });
 
+  it('renders one ordinary Search link per public destination', () => {
+    const sitemap = readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8');
+    const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname);
+    const posts = walk(path.join(ROOT, 'src/posts')).filter(file => file.endsWith('.md'))
+      .map(file => yaml.load(readFileSync(file, 'utf8').split(/^---\s*$/m)[1]));
+    assert.ok(posts.length);
+    const html = readFileSync(fileForRoute('/search/'), 'utf8');
+    const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
+    const links = [...main.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
+    assertSearchLinks(links, paths, posts);
+    for (const link of links) assert.ok(isFile(fileForRoute(link.split('#')[0])), link);
+    const archive = readFileSync(fileForRoute('/now/archive/'), 'utf8');
+    assert.equal(archive.match(/id="now-2026-11-28-switch-2"/g)?.length, 1);
+  });
+
   it('links to the latest published article below the disclosure', () => {
     const home = readFileSync(fileForRoute('/'), 'utf8');
     const articles = readFileSync(fileForRoute('/articles/'), 'utf8');
@@ -781,7 +798,7 @@ describe('2027 home', () => {
     const latest = firstItem?.match(/<a href="([^"]+)"(?:\s+data-public-article)?>([^<]+)<\/a>/);
     assert.ok(latest, 'published articles are missing');
     assert.ok(isFile(fileForRoute(latest[1])), 'latest article is missing from the build');
-    const story = home.match(/<\/details>\s*<p class="home-latest">\s*<a href="([^"]+)">([^<]+)<\/a>\s*<\/p>/);
+    const story = home.match(/<\/details>\s*<a [^>]*href="\/search\/"[^>]*>\s*<svg\b[^>]*>[\s\S]*?<\/svg>\s*Search\s*<\/a>\s*<p class="home-latest">\s*<a href="([^"]+)">([^<]+)<\/a>\s*<\/p>/);
     assert.deepEqual(story?.slice(1), latest.slice(1), 'home needs a direct link to the latest published article');
   });
 

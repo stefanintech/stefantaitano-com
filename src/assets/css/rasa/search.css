@@ -1,0 +1,108 @@
+.matches {
+  --door-line: #b08442;
+
+  & h1 {
+    margin: 0 0 0.45em;
+  }
+
+  & label, & #count, & small {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  & .query {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    border-bottom: 1px solid var(--muted);
+    margin-top: 0.25rem;
+  }
+
+  & .query:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 1px var(--accent);
+  }
+
+  & .query svg {
+    color: var(--accent);
+    flex: none;
+  }
+
+  & #query {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding: 0.55rem 0;
+    color: inherit;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 1.25rem;
+    outline: none;
+  }
+
+  & #query::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  & #clear {
+    background: none;
+    border: 0;
+    padding: 0.6rem 0.2rem;
+    color: var(--accent);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  & #clear:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+
+  & #count {
+    margin: 0.75rem 0;
+  }
+
+  & h2 {
+    margin: 1em 0 0.15em;
+    font-size: 1.8rem;
+  }
+
+  & li {
+    border-bottom: 1px solid var(--rule);
+    padding-block: 0.8rem;
+  }
+
+  & a {
+    color: var(--text);
+    font-weight: 700;
+    text-decoration-color: var(--door-line);
+    text-underline-offset: 0.2em;
+  }
+
+  & a:hover {
+    color: var(--accent);
+  }
+
+  & small {
+    display: block;
+    margin-top: 0.125rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .matches #query:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .matches {
+    --door-line: #8a6a2c;
+  }
+}
+
+:root[data-theme='dark'] .matches {
+  --door-line: #8a6a2c;
+}

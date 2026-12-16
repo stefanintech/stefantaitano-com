@@ -27,6 +27,7 @@ import {
 } from './src/_config/collections.js';
 import events from './src/_config/events.js';
 import {pa11yUrls} from './src/_config/filters/pa11y.js';
+import {searchGroups} from './src/_config/filters/search.js';
 import filters from './src/_config/filters.js';
 import plugins from './src/_config/plugins.js';
 import shortcodes from './src/_config/shortcodes.js';
@@ -120,6 +121,7 @@ export default async function (eleventyConfig) {
   eleventyConfig.addFilter('formatDate', filters.formatDate);
   eleventyConfig.addFilter('formatDateUtc', filters.formatDateUtc);
   eleventyConfig.addFilter('nowAnchor', nowAnchor);
+  eleventyConfig.addFilter('searchGroups', searchGroups);
   eleventyConfig.addFilter('markdownFormat', filters.markdownFormat);
   eleventyConfig.addFilter('splitlines', filters.splitlines);
   eleventyConfig.addFilter('striptags', filters.striptags);

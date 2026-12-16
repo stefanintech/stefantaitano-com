@@ -1,5 +1,6 @@
 /* global document, getComputedStyle, location, requestAnimationFrame */
 import assert from 'node:assert/strict';
+import {setTimeout as delay} from 'node:timers/promises';
 import sharp from 'sharp';
 import {tests} from '../../src/_data/meta.js';
 
@@ -81,8 +82,27 @@ async function homeKeys(page) {
   await page.keyboard.press('Tab');
   assert.ok(await page.$('main :focus'), 'skip link must move keyboard navigation into main');
   await page.focus('#poke-around summary');
+  const search = '.home-poke > a[href="/search/"]';
+  const checkPlacement = async (open, wrapped = false) => {
+    const toggle = await page.$eval('#poke-around summary', el => el.getBoundingClientRect().toJSON());
+    const link = await page.$eval(search, el => el.getBoundingClientRect().toJSON());
+    assert.ok(link.width > 0 && link.height >= 44 && link.right <= page.viewport().width);
+    if (wrapped) assert.ok(link.top >= toggle.bottom);
+    else assert.ok(link.left >= toggle.right && Math.abs(link.top - toggle.top) < 1);
+    assert.equal(await page.$eval('.home-latest', el => el.getClientRects().length > 0), !open);
+  };
+  await checkPlacement(false);
+  if (page.viewport().width === 390) {
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await checkPlacement(false, true);
+    await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+  }
+  await page.keyboard.press('Tab');
+  assert.ok(await page.$(search + ':focus-visible'));
+  await page.focus('#poke-around summary');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#poke-around[open]', {timeout: 2000});
+  await checkPlacement(true);
   for (const theme of ['dark', 'light']) {
     await page.focus('#' + theme + '-theme-toggle');
     await page.keyboard.press('Space');
@@ -123,16 +143,27 @@ async function slideKeys(page, width) {
   assert.equal(page.url(), origin + '/talks/rubyconf-2026/');
 }
 
+export async function openSearch(page) {
+  // Subscribe before navigation so even an early idle callback is observed.
+  // Once typing starts, every request (including another footer GET) still fails.
+  const [, response] = await Promise.all([
+    page.waitForRequest(request => request.url() === origin + '/.netlify/functions/lichess-status' &&
+      request.method() === 'GET' && !request.hasPostData()),
+    page.goto(origin + '/search/')
+  ]);
+  return response;
+}
+
 export async function visualChecks(page) {
   /** @type {Array<[string, typeof archiveKeys]>} */
-  const checks = [['/', homeKeys], [archive, archiveKeys], [slides, slideKeys]];
+  const checks = [['/', homeKeys], ['/search/', searchKeys], [archive, archiveKeys], [slides, slideKeys]];
   await page.setCacheEnabled(false);
   await page.emulateMediaFeatures([{name: 'prefers-reduced-motion', value: 'reduce'}]);
   for (const width of [390, 1440]) {
     await page.setViewport({width, height: width === 390 ? 844 : 1000});
     for (const [route, check] of checks) {
       console.log(`Checking ${route} at ${width}px`);
-      const response = await page.goto(origin + route);
+      const response = route === '/search/' ? await openSearch(page) : await page.goto(origin + route);
       assert.equal(response.status(), 200);
       await page.evaluate(async () => { await document.fonts.ready; });
       if (route === slides) await waitForSlideLayout(page);
@@ -144,5 +175,96 @@ export async function visualChecks(page) {
       await check(page, width);
     }
     await page.evaluate(() => globalThis.localStorage.removeItem('theme-preference'));
+  }
+}
+
+export function assertSearchResults(rows, term, expected, links, count, headings) {
+  const normalize = text => text.toLowerCase().replace(/['’]/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const query = normalize(term);
+  const titleMatch = row => normalize(row.title).includes(query);
+  const matches = rows.filter(row => titleMatch(row) || normalize(row.keywords).includes(query));
+  // Stable title-first ordering also puts groups with title hits first.
+  matches.sort((a, b) => Number(titleMatch(b)) - Number(titleMatch(a)));
+  const groups = [...new Set(matches.map(row => row.group))];
+  const ordered = groups.flatMap(group => matches.filter(row => row.group === group));
+  assert.deepEqual(links, ordered.map(row => row.href));
+  assert.deepEqual(links.filter(href => expected.includes(href)), expected);
+  assert.deepEqual(headings, groups);
+  if (!expected.length) assert.deepEqual(links, []);
+  assert.equal(count, links.length === 0 ? 'No matches. Try another word.' :
+    links.length === 1 ? '1 result' : links.length + ' results');
+}
+
+async function searchKeys(page) {
+  const links = () => page.$$eval('#results a', nodes =>
+    nodes.filter(node => node.getClientRects().length).map(node => node.getAttribute('href')));
+  const count = () => page.$eval('#count', node => node.textContent);
+  const state = () => page.evaluate(() => JSON.stringify([
+    location.href, globalThis.history.length, globalThis.history.state, globalThis.localStorage, globalThis.sessionStorage
+  ]));
+  await page.waitForSelector('[role="search"]:not([hidden]) #query', {visible: true, timeout: 2000});
+  await visibleBox(page, '#query');
+  const initial = await state();
+  const all = await links();
+  const rows = await page.$$eval('#results li', items => items.map(item => ({
+    group: item.closest('section').querySelector('h2').textContent,
+    href: item.querySelector('a').getAttribute('href'),
+    title: item.querySelector('a').textContent,
+    keywords: item.querySelector('small').textContent + ' ' + (item.dataset.words || '')
+  })));
+  assert.deepEqual(all, rows.map(row => row.href));
+  assert.equal(await count(), all.length + ' results');
+  const requests = [];
+  const record = request => requests.push(request.url());
+  page.on('request', record);
+  await page.focus('#query');
+  const clear = async () => {
+    await page.keyboard.press('Tab');
+    assert.ok(await page.$('#clear:focus-visible'));
+    await page.keyboard.press('Enter');
+    assert.ok(await page.$('#query:focus'));
+    assert.equal(await page.$eval('#query', el => el.value), '');
+    assert.deepEqual(await links(), all);
+    assert.equal(await count(), all.length + ' results');
+  };
+  let filtered;
+  for (const [term, expected] of [
+    [' STICKER--  machine!', ['/articles/how-i-built-a-sticker-machine/', '/projects/']],
+    ['Rails', ['/articles/it-is-2026-and-im-learning-ruby-on-rails/']],
+    ['Switch 2', ['/now/archive/#now-2026-11-28-switch-2']],
+    ['zelda', ['/now/archive/#now-2026-11-28-switch-2']],
+    ['zznomatch987', []],
+    ['rUbYcOnF', ['/articles/volunteering-at-rubyconf-before-i-felt-ready/', '/talks/rubyconf-2026/']]
+  ]) {
+    await page.keyboard.type(term);
+    await page.keyboard.press('Enter');
+    filtered = await links();
+    const headings = await page.$$eval('#results h2', nodes =>
+      nodes.filter(el => el.getClientRects().length).map(el => el.textContent));
+    assertSearchResults(rows, term, expected, filtered, await count(), headings);
+    assert.equal(await state(), initial);
+    if (term !== 'rUbYcOnF') await clear();
+  }
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  assert.ok(await page.$('#results a:focus-visible'));
+  // Observe delayed requests without depending on earlier navigations' inflight counts.
+  await delay(500);
+  page.off('request', record);
+  assert.deepEqual(requests, []);
+  await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+  await page.goBack();
+  assert.equal(page.url(), origin + '/search/');
+  const value = await page.$eval('#query', el => el.value);
+  assert.ok(value === '' || value === 'rUbYcOnF');
+  assert.deepEqual(await links(), value ? filtered : all);
+
+  await page.setJavaScriptEnabled(false);
+  try {
+    await page.reload();
+    assert.equal(await page.$eval('[role="search"]', el => el.getClientRects().length), 0);
+    assert.deepEqual(await links(), all);
+  } finally {
+    await page.setJavaScriptEnabled(true);
   }
 }

@@ -167,6 +167,52 @@ h1.rasa-header__name {
 
 .home-poke {
   margin-block-start: 1rem;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+
+  & > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+}
+
+.home-poke > [data-search] {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:is(:hover, :focus-visible) {
+    color: var(--text);
+    text-decoration: underline;
+  }
+}
+
+/* Share the summary's intrinsic width while the open panel spans both columns. */
+@supports (grid-template-columns: subgrid) and selector(::details-content) {
+  @container (min-width: 16rem) {
+    .home-more {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-row: 1;
+
+      &::details-content {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .home-poke > [data-search] {
+      grid-area: 1 / 2;
+      align-self: start;
+      margin-inline-start: 0.5rem;
+    }
+  }
 }
 
 .home-more {
@@ -259,7 +305,7 @@ h1.rasa-header__name {
   }
 }
 
-.home-more[open] + .home-latest {
+.home-more[open] ~ .home-latest {
   display: none;
 }
 
