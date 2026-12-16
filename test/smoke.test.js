@@ -6,6 +6,7 @@ import path from 'node:path';
 import {describe, it} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {gzipSync} from 'node:zlib';
+import {assertSearchLinks} from './checks/search.js';
 import {assertAltText} from './checks/alt-text.js';
 import {futureCheckinLeaks, readCheckinEntries} from './checks/checkin-privacy.js';
 import yaml from 'js-yaml';
@@ -778,11 +779,13 @@ describe('2027 home', () => {
   it('renders one ordinary Search link per public destination', () => {
     const sitemap = readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8');
     const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname);
-    const articles = paths.filter(route => /^\/articles\/(?!page-\d+\/)[^/]+\/$/.test(route));
+    const posts = walk(path.join(ROOT, 'src/posts')).filter(file => file.endsWith('.md'))
+      .map(file => yaml.load(readFileSync(file, 'utf8').split(/^---\s*$/m)[1]));
+    assert.ok(posts.length);
     const html = readFileSync(fileForRoute('/search/'), 'utf8');
     const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
     const links = [...main.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
-    assert.deepEqual(links.sort(), [...articles, '/talks/rubyconf-2026/', '/projects/', '/now/archive/#now-2026-11-28-switch-2'].sort());
+    assertSearchLinks(links, paths, posts);
     for (const link of links) assert.ok(isFile(fileForRoute(link.split('#')[0])), link);
     const archive = readFileSync(fileForRoute('/now/archive/'), 'utf8');
     assert.equal(archive.match(/id="now-2026-11-28-switch-2"/g)?.length, 1);

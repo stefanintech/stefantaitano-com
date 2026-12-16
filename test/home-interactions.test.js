@@ -416,3 +416,58 @@ test('Search browser gate accepts additional matches and rejects unrelated rows 
   assert.throws(() => check(matches, '2 results'));
   assert.throws(() => check(matches, '3 results', ['Posts']));
 });
+
+test('Search checks publication independently of sitemap membership', async () => {
+  const {assertSearchLinks} = await import('./checks/search.js');
+  const {searchGroups} = await import('../src/_config/filters/search.js');
+  const posts = [
+    {title: 'One'}, {title: 'Two', permalink: '/articles/custom/index.html'},
+    {title: 'Future', date: new Date('2999-01-01')}, {title: 'Private', private: true},
+    {title: 'Excluded', excludeFromSearch: true}, {title: 'Draft', draft: true},
+    {title: 'Unpublished', published: false}, {title: 'Hidden', excludeFromSitemap: true},
+    {title: 'Skipped', eleventyExcludeFromCollections: true}, {title: 'Disabled', permalink: false}
+  ].map(data => ({date: new Date('2020-01-01'), ...data}));
+  const paths = ['one', 'custom', 'future', 'private', 'excluded', 'draft', 'unpublished', 'hidden', 'skipped', 'disabled']
+    .map(slug => '/articles/' + slug + '/');
+  const groups = searchGroups(posts.map((data, i) => ({data, date: data.date, url: paths[i]})),
+    [{url: '/talks/rubyconf-2026/', data: {}}], [{url: '/projects/', data: {}}, {url: '/now/archive/', data: {}}],
+    [{date: new Date('2026-11-28'), fileSlug: 'switch-2', data: {permalink: false}}]);
+  const links = groups.flatMap(group => group.items.map(item => item.url));
+  assert.deepEqual(links, [...paths.slice(0, 2), '/talks/rubyconf-2026/', '/projects/', '/now/archive/#now-2026-11-28-switch-2']);
+  assertSearchLinks(links, paths, posts);
+  assert.throws(() => assertSearchLinks(links.slice(1), paths, posts));
+  assert.throws(() => assertSearchLinks(links.slice(1), paths.slice(1), posts));
+  assert.throws(() => assertSearchLinks(links, paths.slice(1), posts));
+  assert.throws(() => assertSearchLinks([...links, links[0]], paths, posts));
+  for (const path of paths.slice(2)) assert.throws(() => assertSearchLinks([...links, path], paths, posts));
+});
+
+test('Search waits for the exact footer GET before starting the network check', async () => {
+  const {openSearch, origin} = await import('./checks/browser.js');
+  const url = origin + '/.netlify/functions/lichess-status';
+  const footer = {url: () => url, method: () => 'GET', hasPostData: () => false};
+  let match;
+  let seen;
+  const page = {
+    waitForRequest(predicate) {
+      match = predicate;
+      return new Promise(resolve => { seen = resolve; });
+    },
+    async goto(target) {
+      assert.equal(target, origin + '/search/');
+      return 'response';
+    }
+  };
+  let ready = false;
+  const opening = openSearch(page).then(response => { ready = true; return response; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(ready, false);
+  for (const other of [url + '?q=Rails', url + '#Rails', url + '/', origin + '/other', url.replace('localhost', 'example.org')]) {
+    assert.equal(match({...footer, url: () => other}), false);
+  }
+  assert.equal(match({...footer, method: () => 'POST'}), false);
+  assert.equal(match({...footer, hasPostData: () => true}), false);
+  assert.equal(match(footer), true);
+  seen(footer);
+  assert.equal(await opening, 'response');
+});

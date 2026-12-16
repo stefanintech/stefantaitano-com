@@ -143,6 +143,17 @@ async function slideKeys(page, width) {
   assert.equal(page.url(), origin + '/talks/rubyconf-2026/');
 }
 
+export async function openSearch(page) {
+  // Subscribe before navigation so even an early idle callback is observed.
+  // Once typing starts, every request (including another footer GET) still fails.
+  const [, response] = await Promise.all([
+    page.waitForRequest(request => request.url() === origin + '/.netlify/functions/lichess-status' &&
+      request.method() === 'GET' && !request.hasPostData()),
+    page.goto(origin + '/search/')
+  ]);
+  return response;
+}
+
 export async function visualChecks(page) {
   /** @type {Array<[string, typeof archiveKeys]>} */
   const checks = [['/', homeKeys], ['/search/', searchKeys], [archive, archiveKeys], [slides, slideKeys]];
@@ -152,7 +163,7 @@ export async function visualChecks(page) {
     await page.setViewport({width, height: width === 390 ? 844 : 1000});
     for (const [route, check] of checks) {
       console.log(`Checking ${route} at ${width}px`);
-      const response = await page.goto(origin + route);
+      const response = route === '/search/' ? await openSearch(page) : await page.goto(origin + route);
       assert.equal(response.status(), 200);
       await page.evaluate(async () => { await document.fonts.ready; });
       if (route === slides) await waitForSlideLayout(page);
