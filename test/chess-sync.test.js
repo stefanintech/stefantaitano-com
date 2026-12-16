@@ -268,6 +268,64 @@ function deferredStore() {
   return store;
 }
 
+for (const outcome of ['refresh', 'failure', 'cancel']) {
+  test('Chess streams only the opening before lookup settles: ' + outcome, async t => {
+    const path = outcome === 'failure' ? '/chess' : '/chess/';
+    const base = rapidMarker(oldSnapshot, experiment);
+    const page = (await staticPage(path)).replace(base, '<h1>Chess</h1><p>Stefan’s opening</p>' + base);
+    const store = deferredStore();
+    t.after(() => store.resolve(null));
+    const response = await serve(createRapidEdge(() => store), path, page);
+    const reader = response.body.getReader();
+    const first = await reader.read();
+    assert.equal(store.reads, 1);
+    assert.equal(new TextDecoder().decode(first.value), page.slice(0, page.indexOf(base)));
+    for (const name of ['cache-control', 'netlify-cdn-cache-control', 'cdn-cache-control']) {
+      assert.equal(response.headers.get(name), 'no-store');
+    }
+    const rest = reader.read();
+    assert.equal(await Promise.race([rest, new Promise(resolve => setImmediate(resolve, 'pending'))]), 'pending');
+    if (outcome === 'cancel') {
+      await reader.cancel();
+      store.reject(new Error('late failure'));
+      assert.ok((await rest).done);
+      return;
+    }
+    let expected = page;
+    if (outcome === 'refresh') {
+      const fresh = snapshot();
+      store.resolve({data: fresh});
+      for (const slot of slotsFor(path)) {
+        const pattern = new RegExp('<!--!rapid:' + slot + '-->[\\s\\S]*?<!--!rapid:/' + slot + '-->');
+        expected = expected.replace(pattern, () => renderRapid(slot, fresh, experiment));
+      }
+    } else {
+      store.reject(new Error('offline'));
+    }
+    assert.deepEqual(Buffer.concat([first.value, (await rest).value]), Buffer.from(expected));
+    assert.ok((await reader.read()).done);
+    assert.equal(store.reads, 1);
+  });
+}
+
+test('Chess leaves ambiguous or out-of-order markers intact', async () => {
+  const page = await staticPage('/chess/');
+  const base = rapidMarker(oldSnapshot, experiment);
+  const start = '<!--!rapid:compare-->';
+  const end = '<!--!rapid:/compare-->';
+  const current = '<!--!rapid:current-->';
+  const edge = createRapidEdge(() => ({getWithMetadata: async () => ({data: snapshot()})}));
+  for (const malformed of [
+    page.replace(base, ''), page + base, page + '<!--!rapid-base:bad-->',
+    page.replace(base, '').replace(start, base + start),
+    page + start, page + end, page.replace(end, ''),
+    page.replace(end, '').replace(current, current + end),
+    page.replace(/<!--!rapid:compare-->[\s\S]*?<!--!rapid:\/compare-->/, '') + start + end
+  ]) {
+    assert.equal(await (await serve(edge, '/chess/', malformed)).text(), malformed);
+  }
+});
+
 test('Now streams just the lead while the verified record is pending', async () => {
   const base = rapidMarker(oldSnapshot, experiment);
   const page = (await staticPage('/now/')).replace(base, '<p>Today’s lead</p>' + base);

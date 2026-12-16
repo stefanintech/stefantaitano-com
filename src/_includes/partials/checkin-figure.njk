@@ -13,6 +13,7 @@
     alt="{{ image.alt }}"
     eleventy:widths="320,480,800,1200"
     loading="lazy"
+    {% if figureFetchPriority %}fetchpriority="{{ figureFetchPriority }}"{% endif %}
     decoding="async"
     sizes="{{ figureSizes or '100vw' }}"
   >

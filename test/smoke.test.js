@@ -5,10 +5,11 @@ import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import path from 'node:path';
 import {describe, it} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {gzipSync} from 'node:zlib';
 import {assertAltText} from './checks/alt-text.js';
 import {futureCheckinLeaks, readCheckinEntries} from './checks/checkin-privacy.js';
 import yaml from 'js-yaml';
-import {parseFragment} from 'parse5';
+import {parse, parseFragment} from 'parse5';
 // The crew data and vendor checks need no build, but run with npm run smoke.
 import './crew.test.js';
 import './checks/home-preview.js';
@@ -242,6 +243,126 @@ const coordinateHits = html => {
   return hits;
 };
 
+const gzipBudgets = {
+  '/': 10500,
+  '/chess/': 14000,
+  '/now/': 6500,
+  '/projects/': 8500,
+  '/checkins/': 26000,
+  '/articles/': 7000,
+  '/bookshelf/': 9000,
+  '/talks/': 8000,
+  '/resume/': 10500,
+  '/articles/how-i-built-a-sticker-machine/': 8000
+};
+
+function* descendants(node) {
+  for (const child of node.childNodes ?? []) {
+    yield child;
+    yield* descendants(child);
+  }
+}
+
+const attr = (node, name) => node.attrs?.find(item => item.name === name)?.value;
+const isVisible = node => {
+  for (let current = node; current; current = current.parentNode) {
+    if (attr(current, 'hidden') !== undefined) return false;
+  }
+  return true;
+};
+const readableText = node => {
+  if (['script', 'style', 'noscript'].includes(node.tagName) || attr(node, 'hidden') !== undefined) return '';
+  return node.value ?? (node.childNodes ?? []).map(readableText).join('');
+};
+
+const assertRouteBudget = (route, html, limit) => {
+  const bytes = gzipSync(html, {level: 6}).length;
+  assert.ok(bytes <= limit, `${route} gzip HTML ${bytes} bytes exceeds ${limit}`);
+
+  const rapid = route === '/now/' || route === '/chess/';
+  const nodes = [...descendants(parse(html, {sourceCodeLocationInfo: rapid}))];
+  let preloads = 0;
+  let stylesheets = 0;
+  for (const node of nodes) {
+    if (node.tagName !== 'link') continue;
+    const rel = (attr(node, 'rel') ?? '').toLowerCase().split(/\s+/);
+    if (rel.includes('preload') || rel.includes('modulepreload')) preloads++;
+    if (rel.includes('stylesheet')) stylesheets++;
+  }
+  assert.ok(preloads <= 2, `${route} has ${preloads} preloads, maximum 2`);
+  assert.equal(stylesheets, 0, `${route} has ${stylesheets} external stylesheets, maximum 0`);
+
+  if (!rapid) return;
+  const markers = nodes.filter(node => node.nodeName === '#comment' && node.data.startsWith('!rapid-base:'));
+  assert.equal(markers.length, 1, `${route} expected a unique rapid-base marker`);
+  const main = nodes.find(node => node.tagName === 'main' && isVisible(node));
+  const before = markers[0].sourceCodeLocation.startOffset;
+  const opening = main ? [...descendants(main)].filter(node => node.sourceCodeLocation?.endOffset <= before && isVisible(node)) : [];
+  const heading = opening.find(node => node.tagName === 'h1');
+  const lead = route === '/now/' ? 'next-now__lead' : 'page-intro__lede';
+  const intro = opening.find(node => node.tagName === 'p' && attr(node, 'class')?.split(/\s+/).includes(lead));
+  assert.ok(
+    heading && intro && heading.sourceCodeLocation.endOffset <= intro.sourceCodeLocation.startOffset &&
+      readableText(heading).trim() && readableText(intro).trim(),
+    `${route} expected a readable main h1 and paragraph in the opening before rapid-base`
+  );
+};
+
+describe('built navigation budgets', () => {
+  for (const [route, limit] of Object.entries(gzipBudgets)) {
+    it(`checks ${route} HTML and critical requests`, () => {
+      const file = fileForRoute(route);
+      assert.ok(isFile(file), `${route} missing ${path.relative(ROOT, file)}. Run npm run build before smoke.`);
+      assertRouteBudget(route, readFileSync(file, 'utf8'), limit);
+    });
+  }
+});
+
+describe('navigation budget controls', () => {
+  const marker = '<!--!rapid-base:fixture-->';
+  const opening = '<main><h1>Now</h1><p class="next-now__lead">Opening <em>text</em>.</p>';
+  const hints = '<link rel="preload" href="/a"><link rel="preload" href="/b">';
+
+  it('accepts a readable opening and two preloads', () => {
+    assertRouteBudget('/now/', hints + opening + marker + '</main>', 500);
+    assertRouteBudget('/chess/', '<main><p>Kicker</p><h1>Chess</h1><p class="page-intro__lede">Text</p>' + marker, 500);
+  });
+
+  it('rejects oversized gzip HTML', () => {
+    const html = Array.from({length: 1000}, (_, i) => `<p>${i}</p>`).join('');
+    assert.throws(() => assertRouteBudget('/', html, 500), /\/.*gzip.*exceeds 500/);
+  });
+
+  it('rejects extra preloads and linked stylesheets', () => {
+    for (const rel of ['preload', 'modulepreload']) {
+      assert.throws(() => assertRouteBudget('/', hints + `<link href="/c" rel="${rel}">`, 500), /3 preloads/);
+    }
+    assert.throws(() => assertRouteBudget('/', '<link href="/c" rel="StyleSheet">', 500), /1 external stylesheet/);
+  });
+
+  const heading = '<h1>Now</h1>';
+  const lead = '<p class="next-now__lead">Text</p>';
+  for (const [part, html] of [
+    ['main', '<div hidden>' + opening + marker + '</main></div>'],
+    ['heading', '<main><div hidden>' + heading + '</div>' + lead + marker + '</main>'],
+    ['intro', '<main>' + heading + '<div hidden>' + lead + '</div>' + marker + '</main>']
+  ]) {
+    it(`rejects a hidden ancestor of the ${part}`, () => {
+      assert.throws(() => assertRouteBudget('/now/', html, 500), /opening before rapid-base/);
+    });
+  }
+
+  it('requires one Rapid marker after a readable main heading and intro', () => {
+    for (const suffix of ['', marker + marker]) {
+      assert.throws(() => assertRouteBudget('/now/', opening + suffix, 500), /unique rapid-base/);
+    }
+    const intro = '<p class="page-intro__lede">Text</p>';
+    for (const prefix of ['<h1>Chess</h1><main>' + intro, '<main><h1>Chess</h1>' + intro.replace('Text', ' '), '<main><h1>Chess</h1>']) {
+      assert.throws(() => assertRouteBudget('/chess/', prefix + marker + intro, 500), /opening before rapid-base/);
+    }
+  });
+});
+
 describe('built site', () => {
   it('has a dist/ build to read', () => {
     assert.ok(
@@ -327,6 +448,23 @@ describe('built site', () => {
     assert.match(html, /<figure[^>]*class="checkins-map"/, 'check-ins page has no map');
     assert.match(html, /<circle[^>]*class="checkins-map__bead"/, 'check-ins map rendered no city beads');
     assert.match(html, /<li[^>]*class="checkins-city"/, 'check-ins page rendered no cities');
+  });
+
+  it('prioritizes the lazy Check-ins feature over the gallery in both themes', () => {
+    const html = readFileSync(fileForRoute('/checkins/'), 'utf8');
+    const feature = html.match(/<div class="rasa-checkins__feature">([\s\S]*?)<\/div>/)?.[1];
+    const gallery = html.match(/<section\b[^>]*class="rasa-tiles"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    for (const [section, priority] of [[feature, 'high'], [gallery, 'low']]) {
+      assert.ok(section);
+      const images = section.match(/<img\b[^>]*>/g) ?? [];
+      for (const variant of ['day', 'night']) {
+        assert.ok(images.some(img => img.includes(`data-variant="${variant}"`)));
+      }
+      for (const img of images) {
+        assert.match(img, /\bloading="lazy"/);
+        assert.ok(img.includes(`fetchpriority="${priority}"`), `expected ${priority} priority`);
+      }
+    }
   });
 
   it('leads with the glacier before the browsing controls and keeps its gallery tile', () => {
@@ -622,7 +760,8 @@ describe('2027 home', () => {
   it('links to the latest published article below the disclosure', () => {
     const home = readFileSync(fileForRoute('/'), 'utf8');
     const articles = readFileSync(fileForRoute('/articles/'), 'utf8');
-    const latest = articles.match(/<ol\b[^>]*class="rasa-posts"[^>]*>\s*<li>[\s\S]*?<a href="([^"]+)">([^<]+)<\/a>/);
+    const firstItem = articles.match(/<ol\b[^>]*class="rasa-posts"[^>]*>\s*<li>([\s\S]*?)<\/li>/)?.[1];
+    const latest = firstItem?.match(/<a href="([^"]+)"(?:\s+data-public-article)?>([^<]+)<\/a>/);
     assert.ok(latest, 'published articles are missing');
     assert.ok(isFile(fileForRoute(latest[1])), 'latest article is missing from the build');
     const story = home.match(/<\/details>\s*<p class="home-latest">\s*<a href="([^"]+)">([^<]+)<\/a>\s*<\/p>/);
@@ -701,6 +840,7 @@ describe('2027 home', () => {
     for (const [index, variant] of ['day', 'night'].entries()) {
       const img = sceneImages[index];
       assert.ok(img.includes(`data-variant="${variant}"`));
+      assert.doesNotMatch(img, /\bfetchpriority=/);
       assert.equal(parseFragment(img).childNodes[0].attrs.find(attr => attr.name === 'alt')?.value, arboretum.image.alt);
       assert.match(img, /\bsrc="\/img\//);
       assert.match(img, /\bwidth="[1-9]\d*"/);

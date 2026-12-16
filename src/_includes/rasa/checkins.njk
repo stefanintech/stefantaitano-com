@@ -10,6 +10,7 @@
     {% for checkin in checkins %}
       {% if (checkin | checkinAnchor) == 'checkin-7f48143fad' and checkin.data.image %}
         {% set figureSizes = "(min-width: 46.5rem) 44rem, calc(100vw - 2.5rem)" %}
+        {% set figureFetchPriority = "high" %}
         <div class="rasa-checkins__feature">
           {% include "partials/checkin-figure.njk" %}
         </div>
@@ -21,6 +22,7 @@
     {% include "partials/checkin-map.njk" %}
     {% include "partials/checkin-cities.njk" %}
 
+    {% set figureFetchPriority = "low" %}
     {% include "rasa/checkin-tiles.njk" %}
   {% else %}
     <p>No check-ins yet.</p>
