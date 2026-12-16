@@ -16,7 +16,8 @@ const origin = 'https://stefantaitano.com';
 const title = `I've "quoted" <code> & ♟
 twice`;
 const content = '<p title="hello">A &amp; B</p>' +
-  `<a href='/now/'><img src='/y.png' alt='Portrait'></a>`;
+  `<a href='/now/'><img src='/y.png' alt='Portrait'></a>` +
+  `<a href='#what-i-used'>What I used</a>`;
 const post = {url: '/articles/example/', content, date: '2026-01-01T00:00:00Z', data: {title}};
 
 function feed(format) {
@@ -52,7 +53,8 @@ it('publishing fixture catches broken destinations, feeds and chess output', asy
     'talks/rubyconf-2026/slides/index.html': '<picture><source srcset="data:image/png;base64,AAAA 3x, x.png 1x, /y.png 2x"><img src="x.png?v=1"></picture>',
     'talks/rubyconf-2026/slides/x.png': 'x', 'y.png': 'y',
     'feed.json': feed('json'),
-    'feed.xml': feed('atom').replace('/now/', origin + '/now/').replace('/y.png', origin + '/y.png'),
+    'feed.xml': feed('atom').replace('/now/', origin + '/now/').replace('/y.png', origin + '/y.png')
+      .replace('#what-i-used', origin + post.url + '#what-i-used'),
     'now/index.html': marker + slot('now'),
     'chess/index.html': marker + slot('scoreboard') + slot('compare') + slot('current') +
       `<section class="chess-study"><iframe src="https://lichess.org/study/embed/${chapter}?bg=auto"></iframe>
@@ -84,6 +86,7 @@ it('publishing fixture catches broken destinations, feeds and chess output', asy
   broken('feed.json', post.date, '2025-01-01T00:00:00Z', /feed/);
   broken('feed.json', post.url, '/missing/', /feed/);
   broken('feed.json', '/now/', '/elsewhere/', /disagree at entry/);
+  broken('feed.json', '#what-i-used', '/#what-i-used', /disagree at entry/);
   broken('feed.json', '/y.png', '/z.png', /disagree at entry/);
   broken('feed.json', " alt='Portrait'", '', /disagree at entry/);
   broken('feed.xml', '</entry>', '', /feed.xml/);

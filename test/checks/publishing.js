@@ -63,10 +63,12 @@ function checkFeeds(read, pages) {
   assert.ok(posts.size && Array.isArray(data.items) && data.items.length === posts.size && entries.length === posts.size,
     '/feed.json and /feed.xml entry count');
   // Atom can expand relative URLs while JSON retains the original paths.
-  const absolute = value => value === undefined ? undefined : new URL(value, origin).href;
-  const body = html => JSON.stringify(nodes(parseFragment(html.trim())).map(n => [
-    n.tagName, n.value, absolute(attr(n, 'href')), absolute(attr(n, 'src')), attr(n, 'alt')
-  ]));
+  function body(html, postUrl) {
+    const absolute = value => value === undefined ? undefined : new URL(value, postUrl).href;
+    return JSON.stringify(nodes(parseFragment(html.trim())).map(n => [
+      n.tagName, n.value, absolute(attr(n, 'href')), absolute(attr(n, 'src')), attr(n, 'alt')
+    ]));
+  }
   for (const [i, item] of data.items.entries()) {
     const entry = entries[i];
     const date = field(entry, 'updated');
@@ -74,7 +76,7 @@ function checkFeeds(read, pages) {
       children(entry, 'link')[0]?.attributes.href === item.url && field(entry, 'title') === item.title &&
       /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(date) && Number.isFinite(Date.parse(date)) &&
       date === item.date_published && children(entry, 'content')[0]?.attributes.type === 'html' &&
-      typeof item.content_html === 'string' && body(item.content_html) === body(field(entry, 'content')),
+      typeof item.content_html === 'string' && body(item.content_html, item.url) === body(field(entry, 'content'), item.url),
     '/feed.json and /feed.xml disagree at entry ' + (i + 1));
   }
 }
