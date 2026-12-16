@@ -62,8 +62,11 @@ function checkFeeds(read, pages) {
     data.authors?.[0]?.name === field(children(atom, 'author')[0], 'name'), '/feed.json and /feed.xml metadata');
   assert.ok(posts.size && Array.isArray(data.items) && data.items.length === posts.size && entries.length === posts.size,
     '/feed.json and /feed.xml entry count');
-  // Atom can expand relative URLs. Compare the markup and wording independently of those attributes.
-  const body = html => nodes(parseFragment(html.trim())).map(n => n.tagName ?? n.value).join('|');
+  // Atom can expand relative URLs while JSON retains the original paths.
+  const absolute = value => value === undefined ? undefined : new URL(value, origin).href;
+  const body = html => JSON.stringify(nodes(parseFragment(html.trim())).map(n => [
+    n.tagName, n.value, absolute(attr(n, 'href')), absolute(attr(n, 'src')), attr(n, 'alt')
+  ]));
   for (const [i, item] of data.items.entries()) {
     const entry = entries[i];
     const date = field(entry, 'updated');

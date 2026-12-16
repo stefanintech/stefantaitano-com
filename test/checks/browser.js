@@ -85,7 +85,7 @@ async function homeKeys(page) {
 }
 
 async function archiveKeys(page, width) {
-  const pre = '.next-archive__notes pre';
+  const pre = '#now-2026-10-13 ~ pre';
   await page.$eval(pre, el => el.scrollIntoView({block: 'center'}));
   const box = await visibleBox(page, pre);
   assert.ok(box.width >= Math.min(width - 44, 600));
