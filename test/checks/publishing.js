@@ -37,7 +37,7 @@ function xml(source, file) {
   return stack[0].children[0];
 }
 
-function checkFeeds(read, pages) {
+function checkFeeds(read, pages, checkDestinations) {
   let data;
   try {
     data = JSON.parse(read('/feed.json'));
@@ -63,9 +63,9 @@ function checkFeeds(read, pages) {
   assert.ok(posts.size && Array.isArray(data.items) && data.items.length === posts.size && entries.length === posts.size,
     '/feed.json and /feed.xml entry count');
   // Atom can expand relative URLs while JSON retains the original paths.
-  function body(html, postUrl) {
+  function body(elements, postUrl) {
     const absolute = value => value === undefined ? undefined : new URL(value, postUrl).href;
-    return JSON.stringify(nodes(parseFragment(html.trim())).map(n => [
+    return JSON.stringify(elements.map(n => [
       n.tagName, n.value, absolute(attr(n, 'href')), absolute(attr(n, 'src')), attr(n, 'alt')
     ]));
   }
@@ -76,8 +76,14 @@ function checkFeeds(read, pages) {
       children(entry, 'link')[0]?.attributes.href === item.url && field(entry, 'title') === item.title &&
       /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(date) && Number.isFinite(Date.parse(date)) &&
       date === item.date_published && children(entry, 'content')[0]?.attributes.type === 'html' &&
-      typeof item.content_html === 'string' && body(item.content_html, item.url) === body(field(entry, 'content'), item.url),
+      typeof item.content_html === 'string',
     '/feed.json and /feed.xml disagree at entry ' + (i + 1));
+    const jsonBody = nodes(parseFragment(item.content_html.trim()));
+    const atomBody = nodes(parseFragment(field(entry, 'content')));
+    assert.equal(body(jsonBody, item.url), body(atomBody, item.url), '/feed.json and /feed.xml disagree at entry ' + (i + 1));
+    const page = new URL(item.url).pathname;
+    checkDestinations(page, jsonBody);
+    checkDestinations(page, atomBody);
   }
 }
 
@@ -135,7 +141,7 @@ export function checkPublishing(root, snapshots = [fallback]) {
     assert.ok(loc?.startsWith(origin + '/'), '/sitemap.xml invalid location');
     return new URL(loc).pathname;
   });
-  for (const page of [...pages, '/talks/rubyconf-2026/slides/']) {
+  function checkDestinations(page, elements) {
     function check(value, image = false) {
       assert.ok(value?.trim(), page + ' empty source');
       assert.ok(URL.canParse(value, origin + page), page + ' invalid URL');
@@ -150,7 +156,7 @@ export function checkPublishing(root, snapshots = [fallback]) {
           attr(n, 'id') === id || (n.tagName === 'a' && attr(n, 'name') === id)), page + ' missing ' + path + url.hash);
       }
     }
-    for (const node of document(page)) {
+    for (const node of elements) {
       if (node.tagName === 'a' && attr(node, 'href') !== undefined) check(attr(node, 'href'));
       if (!['img', 'source'].includes(node.tagName)) continue;
       if (node.tagName === 'img' || attr(node, 'src') !== undefined) check(attr(node, 'src'), true);
@@ -162,7 +168,8 @@ export function checkPublishing(root, snapshots = [fallback]) {
       }
     }
   }
-  checkFeeds(read, pages);
+  for (const page of [...pages, '/talks/rubyconf-2026/slides/']) checkDestinations(page, document(page));
+  checkFeeds(read, pages, checkDestinations);
   checkChess(read, snapshots);
 }
 

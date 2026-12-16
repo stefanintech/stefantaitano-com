@@ -49,7 +49,7 @@ it('publishing fixture catches broken destinations, feeds and chess output', asy
     'sitemap.xml': '<urlset>' + pages.map(path => '<url><loc>' + origin + path + '</loc></url>').join('') + '</urlset>',
     '_redirects': '/old/ /articles/example/ 301',
     'index.html': '<a href="/old/#a%20b">Go</a><a href="https://example.org/">External</a>',
-    'articles/example/index.html': '<p id="a b"><a href="#a%20b">Here</a></p>',
+    'articles/example/index.html': '<p id="a b"><a href="#a%20b">Here</a></p><h2 id="what-i-used">What I used</h2>',
     'talks/rubyconf-2026/slides/index.html': '<picture><source srcset="data:image/png;base64,AAAA 3x, x.png 1x, /y.png 2x"><img src="x.png?v=1"></picture>',
     'talks/rubyconf-2026/slides/x.png': 'x', 'y.png': 'y',
     'feed.json': feed('json'),
@@ -92,6 +92,16 @@ it('publishing fixture catches broken destinations, feeds and chess output', asy
   broken('feed.xml', '</entry>', '', /feed.xml/);
   broken('feed.xml', post.url, '/missing/', /feed/);
   broken('feed.xml', 'A &amp;', 'Changed &amp;', /feed/);
+  for (const [from, to, reason] of [
+    ['#what-i-used', '#gone', /missing \/articles\/example\/#gone/],
+    ['/now/', '/lost/', /missing or empty \/lost\//],
+    ['/y.png', '/lost.png', /missing or empty \/lost\.png/],
+    ['/y.png', '/now/', /invalid image \/now\//]
+  ]) {
+    for (const file of ['feed.json', 'feed.xml']) write(file, files[file].replace(from, to));
+    assert.throws(() => checkPublishing(root), reason);
+    for (const file of ['feed.json', 'feed.xml']) write(file, files[file]);
+  }
   broken('now/index.html', marker, '', /now/);
   broken('now/index.html', /\d+W/, '999W', /now/);
   broken('chess/index.html', 'data-chess-stats="', 'data-chess-stats="0', /chess/);

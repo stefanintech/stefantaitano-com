@@ -12,9 +12,15 @@ export function verifyTargets(urls, sitemap) {
   for (const route of ['/', archive, '/chess/', '/checkins/']) assert.ok(paths.includes(route), route);
   const expected = [...new Set([...paths, slides])].map(route => origin + route);
   assert.deepEqual(urls.map(item => item.url).sort(), expected.sort());
-  for (const {url, runners = ['htmlcs']} of urls) {
-    assert.ok(runners.includes('htmlcs'), url + ' missing htmlcs');
-    if (['/checkins/', ...tests.pa11y.axePaths].includes(new URL(url).pathname)) {
+  for (const {url, runners = ['htmlcs'], runnerOverride} of urls) {
+    const route = new URL(url).pathname;
+    if (runnerOverride) {
+      assert.ok(Array.isArray(runnerOverride) && runnerOverride.length, url + ' empty runner override');
+      assert.deepEqual(runners, runnerOverride, url + ' changed runner override');
+    } else {
+      assert.ok(runners.includes('htmlcs'), url + ' missing htmlcs');
+    }
+    if (route === '/checkins/' || (!runnerOverride && tests.pa11y.axePaths.includes(route))) {
       assert.ok(runners.includes('axe'), url + ' missing axe');
     }
   }

@@ -206,20 +206,29 @@ test('Pa11y renders public sitemap routes once plus slides and respects runner p
     page('/'), page('/now/archive/'), page('/articles/new/'), page('/'),
     page('/checkins/', {pa11yRunners: ['htmlcs', 'axe']}),
     page(axe), page(override, {pa11yRunners: ['htmlcs'], pa11yIgnore: ['example']}),
-    page('/draft/', {draft: true}), page('/private/', {private: true}),
+    page('/chess/'), page('/draft/', {draft: true}), page('/private/', {private: true}),
     page('/excluded/', {excludeFromSitemap: true}), page('/hidden/', {permalink: false}),
     ...[false, '', '//host/', 'https://host/', '/a/../b/', '/%2e%2e/', '/a?b/', '/a#b/', '/feed.xml', '/\\host/'].map(url => page(url))
   ];
   const render = showInSitemap => JSON.parse(env.renderString(template, {meta, collections: {showInSitemap}}));
   const {urls, defaults} = render(pages);
   const origin = 'http://localhost:8080';
-  assert.deepEqual(urls.map(item => item.url), ['/', '/now/archive/', '/articles/new/', '/checkins/', axe, override, slides].map(path => origin + path));
+  const routes = ['/', '/now/archive/', '/articles/new/', '/checkins/', axe, override, '/chess/'];
+  assert.deepEqual(urls.map(item => item.url), [...routes, slides].map(path => origin + path));
   assert.equal(defaults.standard, 'WCAG2AA');
   assert.equal(urls[2].runners, undefined);
   assert.deepEqual(urls[3].runners, ['htmlcs', 'axe']);
   assert.deepEqual(urls[4].runners, ['htmlcs', 'axe']);
-  assert.deepEqual(urls[5], {url: origin + override, runners: ['htmlcs'], ignore: ['example']});
+  assert.deepEqual(urls[5], {url: origin + override, runners: ['htmlcs'], runnerOverride: ['htmlcs'], ignore: ['example']});
   assert.deepEqual(render([...pages, page(slides)]).urls, urls);
+
+  const {verifyTargets} = await import('./checks/browser.js');
+  const sitemap = routes.map(route => '<loc>https://stefantaitano.com' + route + '</loc>').join('');
+  verifyTargets(urls, sitemap);
+  const axeOnly = render([...pages.filter(p => p.url !== override), page(override, {pa11yRunners: ['axe']})]);
+  verifyTargets(axeOnly.urls, sitemap);
+  urls[4].runners = ['htmlcs'];
+  assert.throws(() => verifyTargets(urls, sitemap), /missing axe/);
 });
 
 test('archive code takes a tab stop only while overflowing, including after resize and font load', async () => {
