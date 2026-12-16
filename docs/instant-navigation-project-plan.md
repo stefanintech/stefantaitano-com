@@ -1,0 +1,56 @@
+# Instant navigation project plan
+
+**Status** · Stefan approved phases 0–5 and release in order, one phase per session. Phase 0 is complete. Now shipped in #148. Chess is next.
+
+Show the destination heading and opening text sooner while keeping native links and complete, verified HTML with JavaScript off. No router, redesign, migration, new dependencies, API, copy or data changes.
+
+| Existing files | Responsibility |
+| --- | --- |
+| `src/pages/next-2027/now.njk`, `src/pages/chess.njk` | Opening, Rapid markers and study |
+| `netlify/edge-functions/rapid-pages.js`, `src/_lib/rapid-snapshot.js`, `src/_lib/rapid-render.js`, `test/chess-sync.test.js` | Streaming, freshness guard, rendering and regression tests |
+| `src/assets/scripts/bundle/`, `src/_layouts/rasa.njk`, `src/_layouts/next-2027.njk`, `src/_includes/rasa/checkin-tiles.njk`, `netlify.toml` | Links, font hints, image selection and caching |
+| `test/smoke.test.js`, `package.json`, `.github/workflows/ci.yml` | Existing checks and budgets |
+
+Before interpreting each endpoint, inspect GET status, headers and body with `curl -sS --compressed -D - "$URL"`. Check redirects separately. Keep the publisher and production store guard intact. The host runs the full gate, real Netlify preview and final review before release.
+
+## 0 · Baseline
+
+On 16 December 2026, production Home clicks gave these medians in ms over ten runs per route and profile. Source was inspected at `82bcc1c`. The deploy ID was unverified.
+
+| Destination | Mobile first byte / FCP | Desktop first byte / FCP |
+| --- | --- | --- |
+| `/now/` | 659 / 719.5 | 646.5 / 695 |
+| `/chess/` | 640 / 695 | 656.5 / 721 |
+| `/articles/` | 112 / 167 | 17 / 73 |
+
+**Done when** both profiles and limits are recorded. Repeat from `/` in foreground Chrome at 1440×900 unthrottled and 390×844 at 3×, 100 ms latency, 4/1 Mbps. Shared navigation can trigger FCP. Remeasure mismatched deployments.
+
+**Goals for later phases** · Compare at least 20 clicks per route, condition and profile. Record first byte, FCP and filmstrip time until both heading and opening text appear. Aim for visible body median below 200 ms and p90 below 500 ms. Separate cold visits and prepared clicks. These targets remain unverified.
+
+## 1 · Now streaming · shipped in #148
+
+Stream the opening of `/now` and `/now/` while one bounded lookup runs. **Done when** the verified record or intact deployed fallback follows the opening without JavaScript. Check for proxy buffering and stale cache headers. Roll back to buffered Now delivery if parity fails.
+
+## 2 · Chess streaming
+
+Share the Now path on `/chess` and `/chess/`. Live HTML has 12,884 bytes before rapid-base including the opening. Split by marker, never byte count. Verify unique ordered scoreboard, compare and current pairs before streaming. Keep all scores behind one three-second lookup and the regression guard. Check the later `/.netlify/functions/lichess-status` request separately.
+
+**Done when** deferred tests prove early opening, atomic refresh, cancellation and intact fallback. Confirm no-store, study and no-JS parity on preview and measure against phase 0. Buffering may hide gains. Restore buffered Chess alone if needed.
+
+## 3 · Measure intent prefetch on static pages only
+
+Test one public same-origin link from `/articles/` to `/articles/how-i-built-a-sticker-machine/` on sustained hover or focus. Respect data saving and slow connections. Exclude Rapid, private and no-store pages. Watch for duplicate transfers, unused bytes and stale responses.
+
+**Done when** traces prove reuse and overall gain without slower misses. Aim for prepared median below 100 ms. Skip or remove the hint if reuse or gain is absent.
+
+## 4 · Measure images, fonts and caching
+
+Trace `/checkins/`, `/now/` and their actual asset URLs. One mobile cold visit showed 716 ms Check-ins LCP and four 1200 px AVIFs. Now loaded about 99 KB of fonts. Check slot size, density, preload use and cache invalidation before changing one bottleneck at a time.
+
+**Done when** 20 cold visits per profile show improvement without blur, shifts or stale assets. Report median and p90. Aim for median LCP below 1 s desktop and 1.5 s mobile. Revert any ineffective asset or cache change.
+
+## 5 · CI budgets and live site testing
+
+Set route byte and request budgets from measured builds. Repeat preview and live GETs on the routes above plus `/feed.xml` and `/feed.json`. Record SHA, deploy ID, profile and sample counts. Keep variable network timings advisory.
+
+**Done when** a good build passes, an oversized fixture fails clearly, missing samples are flagged and live checks confirm freshness and navigation after release. Revert noisy budgets individually while keeping correctness and privacy checks.
