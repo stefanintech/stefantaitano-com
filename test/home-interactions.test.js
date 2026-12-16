@@ -398,3 +398,21 @@ test('Search ranks titles before keywords, restores order and resyncs on Back', 
   assert.ok(query.focused);
   assert.deepEqual(list.children.filter(item => !item.hidden), [keyword, other, title]);
 });
+
+test('Search browser gate accepts additional matches and rejects unrelated rows or stale totals', async () => {
+  const {assertSearchResults} = await import('./checks/browser.js');
+  const rows = [
+    {group: 'Posts', href: '/new/', title: 'RubyConf', keywords: ''},
+    {group: 'Posts', href: '/post/', title: 'RubyConf', keywords: ''},
+    {group: 'Posts', href: '/rubyconf/', title: 'Rails', keywords: ''},
+    {group: 'Talks', href: '/talk/', title: 'Talk', keywords: 'RubyConf'}
+  ];
+  const check = (links, count = '3 results', headings = ['Posts', 'Talks']) =>
+    assertSearchResults(rows, 'rubyconf', ['/post/', '/talk/'], links, count, headings);
+  const matches = ['/new/', '/post/', '/talk/'];
+  check(matches);
+  assert.throws(() => check(['/rubyconf/', '/post/', '/talk/']));
+  assert.throws(() => check(['/new/', '/talk/'], '2 results'));
+  assert.throws(() => check(matches, '2 results'));
+  assert.throws(() => check(matches, '3 results', ['Posts']));
+});
