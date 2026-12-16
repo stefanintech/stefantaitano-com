@@ -329,6 +329,23 @@ describe('built site', () => {
     assert.match(html, /<li[^>]*class="checkins-city"/, 'check-ins page rendered no cities');
   });
 
+  it('prioritizes the lazy Check-ins feature over the gallery in both themes', () => {
+    const html = readFileSync(fileForRoute('/checkins/'), 'utf8');
+    const feature = html.match(/<div class="rasa-checkins__feature">([\s\S]*?)<\/div>/)?.[1];
+    const gallery = html.match(/<section\b[^>]*class="rasa-tiles"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    for (const [section, priority] of [[feature, 'high'], [gallery, 'low']]) {
+      assert.ok(section);
+      const images = section.match(/<img\b[^>]*>/g) ?? [];
+      for (const variant of ['day', 'night']) {
+        assert.ok(images.some(img => img.includes(`data-variant="${variant}"`)));
+      }
+      for (const img of images) {
+        assert.match(img, /\bloading="lazy"/);
+        assert.ok(img.includes(`fetchpriority="${priority}"`), `expected ${priority} priority`);
+      }
+    }
+  });
+
   it('leads with the glacier before the browsing controls and keeps its gallery tile', () => {
     const html = readFileSync(path.join(DIST, 'checkins', 'index.html'), 'utf8');
     const lead = html.match(/<p class="rasa-checkins__intro">[^<]*<\/p>\s*<div class="rasa-checkins__feature">\s*(<figure\b[\s\S]*?<\/figure>)\s*<\/div>/);
@@ -701,6 +718,7 @@ describe('2027 home', () => {
     for (const [index, variant] of ['day', 'night'].entries()) {
       const img = sceneImages[index];
       assert.ok(img.includes(`data-variant="${variant}"`));
+      assert.doesNotMatch(img, /\bfetchpriority=/);
       assert.equal(parseFragment(img).childNodes[0].attrs.find(attr => attr.name === 'alt')?.value, arboretum.image.alt);
       assert.match(img, /\bsrc="\/img\//);
       assert.match(img, /\bwidth="[1-9]\d*"/);

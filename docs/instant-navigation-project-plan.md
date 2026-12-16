@@ -47,7 +47,16 @@ Chromium trial on that route, alternating 20 clicks per arm per profile with 520
 
 ## 4 · Measure images, fonts and caching
 
-Trace `/checkins/`, `/now/` and their actual asset URLs. One mobile cold visit showed 716 ms Check-ins LCP and four 1200 px AVIFs. Now loaded about 99 KB of fonts. Check slot size, density, preload use and cache invalidation before changing one bottleneck at a time.
+Baseline from 20 cold-cache Chromium visits per profile on `/checkins/`. The featured image was the LCP element.
+
+| Profile | Median / p90 LCP | Slot → selected width | Other competing AVIFs |
+| --- | --- | --- | --- |
+| Desktop | 156 / 196 ms | 704 CSS px → 800 px | 12 |
+| Throttled phone at 3× | 688 / 708 ms | 350 CSS px → 1200 px | 3 |
+
+Give the feature high fetch priority and the below-fold gallery tiles low priority only on `/checkins/`. Keep both theme variants lazy so the hidden one stays unfetched. The selected widths already cover each slot at its display density, so keep sizes, sources and resolution unchanged.
+
+On `/now/`, the three fonts transferred 40,500, 27,924 and 30,084 bytes. Both preloads were used. Fonts and `/img/` already have one-year immutable caching. Leave preloads and cache headers alone.
 
 **Done when** 20 cold visits per profile show improvement without blur, shifts or stale assets. Report median and p90. Aim for median LCP below 1 s desktop and 1.5 s mobile. Revert any ineffective asset or cache change.
 
