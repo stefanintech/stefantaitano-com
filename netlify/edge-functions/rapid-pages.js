@@ -63,19 +63,21 @@ function encodedResponse(response, headers, body) {
   return new Response(body, {headers});
 }
 
-function nowSplit(html) {
+function pageSplit(html, slots) {
   const base = html.matchAll(basePattern).next().value;
   if (!base || !Number.isFinite(Date.parse(base[4]))) return -1;
-  function uniqueIndex(marker) {
-    const index = html.indexOf(marker);
-    return index === html.lastIndexOf(marker) ? index : -1;
+  const markers = html.matchAll(/<!--!rapid(?:-base)?:/g);
+  if (markers.next().value?.index !== base.index) return -1;
+  for (const slot of slots) {
+    for (const name of [slot, '/' + slot]) {
+      const marker = markers.next().value;
+      if (!marker || !html.startsWith('<!--!rapid:' + name + '-->', marker.index)) return -1;
+    }
   }
-  const start = uniqueIndex('<!--!rapid:now-->');
-  const end = uniqueIndex('<!--!rapid:/now-->');
-  return uniqueIndex('<!--!rapid-base:') === base.index && base.index < start && start < end ? base.index : -1;
+  return markers.next().done ? base.index : -1;
 }
 
-function streamNow(html, split, pending) {
+function streamPage(html, split, slots, pending) {
   const encoder = new TextEncoder();
   let cancelled = false;
   return new ReadableStream({
@@ -87,7 +89,7 @@ function streamNow(html, split, pending) {
       if (cancelled) return;
       let page = html;
       try {
-        if (validRapid(snapshot)) page = overlay(html, nowSlots, snapshot) ?? html;
+        if (validRapid(snapshot)) page = overlay(html, slots, snapshot) ?? html;
       } catch {
         // The prefix is already sent. Finish with the deployed suffix.
       }
@@ -106,8 +108,8 @@ export function createRapidEdge(openStore = () => getStore(rapidStore)) {
     const response = await context.next();
     const type = response.headers.get('content-type') ?? '';
     if (response.status !== 200) return response;
-    if (slots === nowSlots ? !/^text\/html\s*(?:;|$)/i.test(type) : !type.startsWith('text/html')) return response;
-    const pending = slots === nowSlots ? readSnapshot(openStore).catch(() => null) : null;
+    if (!/^text\/html\s*(?:;|$)/i.test(type)) return response;
+    const pending = readSnapshot(openStore).catch(() => null);
 
     const headers = new Headers(response.headers);
     headers.set('cache-control', 'no-store');
@@ -116,21 +118,11 @@ export function createRapidEdge(openStore = () => getStore(rapidStore)) {
     for (const name of ['etag', 'last-modified']) headers.delete(name);
 
     try {
-      if (pending) {
-        const html = await response.clone().text();
-        const split = nowSplit(html);
-        if (split >= 0) {
-          headers.delete('content-range');
-          return encodedResponse(response, headers, streamNow(html, split, pending));
-        }
-        return new Response(response.body, {headers});
-      }
-      const snapshot = await readSnapshot(openStore);
-      if (validRapid(snapshot)) {
-        const html = overlay(await response.clone().text(), slots, snapshot);
-        if (html !== null) {
-          return encodedResponse(response, headers, html);
-        }
+      const html = await response.clone().text();
+      const split = pageSplit(html, slots);
+      if (split >= 0) {
+        headers.delete('content-range');
+        return encodedResponse(response, headers, streamPage(html, split, slots, pending));
       }
     } catch {
       // A store or transformation failure keeps the deployed HTML.
