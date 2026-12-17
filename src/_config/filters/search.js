@@ -1,10 +1,16 @@
 import {nowAnchor} from '../collections.js';
 import {formatDate} from './dates.js';
 
-function publicItem({data, date}) {
+export function publicItem({data, date}) {
   return !data.draft && !data.private && data.published !== false &&
     !data.eleventyExcludeFromCollections && !data.excludeFromSitemap && !data.excludeFromSearch &&
     (!date || date <= Date.now());
+}
+
+export function publicArticle(post) {
+  return publicItem(post) && post.date instanceof Date &&
+    post.data.permalink !== false && typeof post.url === 'string' &&
+    /^\/articles\/(?!page-\d+\/)[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(post.url);
 }
 
 function requirePage(pages, url) {
@@ -14,10 +20,7 @@ function requirePage(pages, url) {
 }
 
 export function searchGroups(posts, talks, pages, entries) {
-  const articles = posts.filter(post => publicItem(post) && post.date instanceof Date &&
-    post.data.permalink !== false && typeof post.url === 'string' &&
-    /^\/articles\/(?!page-\d+\/)[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(post.url)
-  ).map(({url, data, date}) => ({url, title: data.title, note: formatDate(date, 'MMM D, YYYY')}));
+  const articles = posts.filter(publicArticle).map(({url, data, date}) => ({url, title: data.title, note: formatDate(date, 'MMM D, YYYY')}));
   if (new Set(articles.map(item => item.url)).size !== articles.length) {
     throw new Error('Duplicate Search article');
   }

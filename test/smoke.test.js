@@ -376,6 +376,7 @@ describe('built site', () => {
     const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname);
     assert.ok(paths.includes('/now/archive/'));
     assert.ok(paths.includes('/search/'));
+    assert.ok(paths.includes('/timeline/'));
     assert.ok(paths.filter(route => /^\/articles\/[^/]+\/$/.test(route)).length >= 7);
     const targets = pa11yUrls(paths.map(url => ({url})), {});
     const expected = new Set([...paths, '/talks/rubyconf-2026/slides/']);
@@ -789,6 +790,66 @@ describe('2027 home', () => {
     for (const link of links) assert.ok(isFile(fileForRoute(link.split('#')[0])), link);
     const archive = readFileSync(fileForRoute('/now/archive/'), 'utf8');
     assert.equal(archive.match(/id="now-2026-11-28-switch-2"/g)?.length, 1);
+  });
+
+  it('keeps Timeline inside Poke around and matches public titles, dates and year targets', () => {
+    const all = (root, tag) => [...descendants(root)].filter(node => node.tagName === tag);
+    const main = route => all(parse(readFileSync(fileForRoute(route), 'utf8')), 'main')[0];
+    const href = node => attr(node, 'href');
+    const text = node => readableText(node).trim();
+    const home = main('/');
+    const disclosure = all(home, 'details').find(node => attr(node, 'id') === 'poke-around');
+    const rooms = all(disclosure, 'a').map(href);
+    assert.equal(rooms[rooms.indexOf('/articles/') + 1], '/timeline/');
+    assert.equal(all(home, 'a').filter(a => href(a) === '/timeline/').length, 1);
+
+    const page = main('/timeline/');
+    const [heading] = all(page, 'h1');
+    assert.deepEqual([attr(heading, 'id'), text(heading)], ['top', 'Timeline']);
+    const [nav] = all(page, 'nav');
+    assert.equal(attr(nav, 'aria-label'), 'Jump to year');
+    const sections = all(page, 'section');
+    const years = sections.map(section => text(all(section, 'h2')[0]));
+    assert.deepEqual(years, [...new Set(years)].sort().reverse());
+    assert.deepEqual(all(nav, 'a').map(a => [href(a), text(a)]), years.map(y => ['#y' + y, y]));
+    const back = all(page, 'a').at(-1);
+    assert.deepEqual([href(back), text(back)], ['#top', 'Back to top ↑']);
+
+    const expected = all(main('/search/'), 'a').filter(a => href(a) !== '/projects/');
+    const links = all(page, 'a').filter(a => href(a).startsWith('/'));
+    const pair = a => [href(a), text(a)];
+    assert.deepEqual(links.map(pair).sort(), expected.map(pair).sort());
+    const dates = new Map();
+    for (const file of walk(path.join(DIST, 'articles')).filter(f => f.endsWith('index.html'))) {
+      const route = urlForFile(file);
+      if (!/^\/articles\/(?:page-\d+\/)?$/.test(route)) continue;
+      for (const li of all(main(route), 'li')) dates.set(href(all(li, 'a')[0]), text(all(li, 'time')[0]));
+    }
+    const days = [];
+    for (const section of sections) {
+      const [year] = all(section, 'h2');
+      assert.equal(attr(year, 'id'), 'y' + text(year));
+      assert.equal(attr(year, 'tabindex'), '-1');
+      const [list] = all(section, 'ol');
+      assert.equal(attr(list, 'role'), 'list');
+      assert.ok(all(list, 'li').length);
+      for (const li of all(list, 'li')) {
+        const [title, talk] = all(li, 'a');
+        const [time] = all(li, 'time');
+        days.push(attr(time, 'datetime'));
+        assert.equal(days.at(-1).slice(0, 4), text(year));
+        if (href(title).startsWith('/articles/')) {
+          assert.equal(text(time).replace(' · Post', ', ' + text(year)), dates.get(href(title)));
+        } else {
+          assert.deepEqual([href(title), text(time)], ['/now/archive/#now-2026-11-28-switch-2', 'Nov 28 · Now']);
+        }
+        if (href(title) === '/articles/volunteering-at-rubyconf-before-i-felt-ready/') {
+          assert.equal(href(talk), '/talks/rubyconf-2026/');
+          assert.equal(text(all(li, 'small')[0]), 'Related talk: ' + text(talk));
+        } else assert.equal(talk, undefined);
+      }
+    }
+    assert.deepEqual(days, [...days].sort().reverse());
   });
 
   it('links to the latest published article below the disclosure', () => {

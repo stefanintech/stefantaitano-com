@@ -1,0 +1,74 @@
+.timeline {
+  overflow-wrap: anywhere;
+
+  & nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.3rem;
+  }
+
+  & nav a,
+  & > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  & h2 {
+    margin: 1.25rem 0 0.8rem;
+  }
+
+  & ol {
+    margin: 0;
+    padding: 0;
+  }
+
+  & li {
+    position: relative;
+    display: block;
+    margin: 0;
+    padding: 0.2rem 0 1.6rem 1.5rem;
+  }
+
+  & li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 1rem;
+    bottom: -1rem;
+    width: 1px;
+    background: var(--rule);
+  }
+
+  & li::after {
+    content: '';
+    position: absolute;
+    left: 1px;
+    top: 0.74rem;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    background: var(--bg);
+  }
+
+  & time {
+    display: block;
+    margin-bottom: 0.22rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  & .timeline-title {
+    display: block;
+    font: 600 1.65rem/1.15 var(--font-hand);
+    text-underline-offset: 0.16em;
+    text-decoration-thickness: 1px;
+  }
+
+  & small {
+    display: block;
+    margin-top: 0.5rem;
+    font: 0.94rem/1.6 var(--font-body);
+  }
+}

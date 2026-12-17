@@ -110,6 +110,19 @@ async function homeKeys(page) {
   }
 }
 
+async function timelineKeys(page) {
+  const jump = '.timeline nav a';
+  assert.ok((await visibleBox(page, jump)).height >= 44);
+  await page.focus(jump);
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.timeline h2:focus', {timeout: 2000});
+  await page.keyboard.press('Tab');
+  await visibleBox(page, '.timeline-title:focus-visible');
+  await page.focus('.timeline a[href="#top"]');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('h1#top:target', {timeout: 2000});
+}
+
 async function archiveKeys(page, width) {
   const pre = '#now-2026-10-13 ~ pre';
   await page.$eval(pre, el => el.scrollIntoView({block: 'center'}));
@@ -156,7 +169,7 @@ export async function openSearch(page) {
 
 export async function visualChecks(page) {
   /** @type {Array<[string, typeof archiveKeys]>} */
-  const checks = [['/', homeKeys], ['/search/', searchKeys], [archive, archiveKeys], [slides, slideKeys]];
+  const checks = [['/', homeKeys], ['/search/', searchKeys], ['/timeline/', timelineKeys], [archive, archiveKeys], [slides, slideKeys]];
   await page.setCacheEnabled(false);
   await page.emulateMediaFeatures([{name: 'prefers-reduced-motion', value: 'reduce'}]);
   for (const width of [390, 1440]) {

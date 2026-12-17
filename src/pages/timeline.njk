@@ -1,0 +1,36 @@
+---
+layout: page
+title: Timeline
+headingId: top
+permalink: /timeline/index.html
+---
+
+{% set years = collections.allPosts | timelineYears(collections.allTalks, collections.showInSitemap, collections.nowEntries) %}
+<div class="timeline">
+  {% if years.length %}
+    <nav aria-label="Jump to year">
+      {% for group in years %}
+        <a href="#y{{ group.year }}">{{ group.year }}</a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+  {% for group in years %}
+    <section>
+      <h2 id="y{{ group.year }}" tabindex="-1">{{ group.year }}</h2>
+      <ol role="list">
+        {% for item in group.items %}
+          <li>
+            <time datetime="{{ item.day }}">{{ item.label }} · {{ item.type }}</time>
+            <a class="timeline-title" href="{{ item.url | escape }}">{{ item.title | escape }}</a>
+            {% if item.related %}
+              <small>Related talk: <a href="{{ item.related.url | escape }}">{{ item.related.title | escape }}</a></small>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+  {% endfor %}
+  <a href="#top">Back to top ↑</a>
+</div>
+
+{% css "rasa" %}{% include "css/rasa-timeline.css" %}{% endcss %}
